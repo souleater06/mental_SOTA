@@ -1,0 +1,12 @@
+# Default owner for all files
+* @zhenh
+
+# Frontend core
+plan-30days.html @zhenh
+badges/ @zhenh
+data/ @zhenh
+
+# Repository meta
+README.md @zhenh
+LICENSE @zhenh
+.github/ @zhenh
