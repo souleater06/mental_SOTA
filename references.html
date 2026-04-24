@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>外部参考仓库可视化</title>
+  <style>
+    body { margin: 0; font-family: "Segoe UI", Arial, sans-serif; background: #111318; color: #e7ebf3; }
+    .wrap { max-width: 980px; margin: 0 auto; padding: 24px; }
+    a { color: #7fb0ff; text-decoration: none; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .card { border: 1px solid #323b52; border-radius: 12px; background: #1a1f2b; padding: 16px; }
+    .muted { color: #aab4cf; font-size: 14px; }
+    code { background: #2a3348; padding: 2px 6px; border-radius: 6px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <a href="index.html">← 返回总览</a>
+    <h1>外部参考仓库（references）</h1>
+
+    <div class="grid">
+      <div class="card">
+        <h3>OpenRPA</h3>
+        <div class="muted">参考插件化与工作流扩展模型</div>
+        <p><code>../references/OpenRPA</code></p>
+      </div>
+      <div class="card">
+        <h3>AstronRPA</h3>
+        <div class="muted">参考前后端分层、执行引擎与部署模型</div>
+        <p><code>../references/astron-rpa</code></p>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:12px;">
+      <h3>借鉴方向</h3>
+      <div class="muted">配置驱动、模块解耦、执行器抽象、可观测性与报告化输出。</div>
+    </div>
+  </div>
+</body>
+</html>

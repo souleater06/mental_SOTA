@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <defs>
+    <radialGradient id="bg" cx="48%" cy="38%" r="68%">
+      <stop offset="0%" stop-color="#2a2f85"/>
+      <stop offset="100%" stop-color="#0a0f28"/>
+    </radialGradient>
+    <linearGradient id="edge" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#b8a7ff"/>
+      <stop offset="100%" stop-color="#6ce3ff"/>
+    </linearGradient>
+  </defs>
+
+  <circle cx="128" cy="128" r="116" fill="url(#bg)" stroke="#4451a7" stroke-width="8"/>
+  <circle cx="128" cy="128" r="98" fill="none" stroke="#9ab0ff" stroke-opacity=".28" stroke-width="2"/>
+
+  <g fill="none" stroke="url(#edge)" stroke-width="5" stroke-linejoin="round">
+    <polygon points="128,56 72,128 128,200 184,128"/>
+    <line x1="128" y1="56" x2="128" y2="200"/>
+    <line x1="72" y1="128" x2="184" y2="128"/>
+    <line x1="128" y1="56" x2="72" y2="128"/>
+    <line x1="128" y1="56" x2="184" y2="128"/>
+    <line x1="128" y1="200" x2="72" y2="128"/>
+    <line x1="128" y1="200" x2="184" y2="128"/>
+  </g>
+</svg>

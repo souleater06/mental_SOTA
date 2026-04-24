@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ReviewViz 可视化</title>
+  <style>
+    body { margin: 0; font-family: "Segoe UI", Arial, sans-serif; background: #0e1324; color: #eaf0ff; }
+    .wrap { max-width: 1000px; margin: 0 auto; padding: 24px; }
+    a { color: #8db2ff; text-decoration: none; }
+    .box { background: #151d39; border: 1px solid #334375; border-radius: 12px; padding: 16px; margin-top: 12px; }
+    .chip { display: inline-block; margin: 6px 6px 0 0; padding: 6px 10px; border-radius: 999px; background: #21305f; border: 1px solid #3e579e; }
+    code { background: #1f2b55; padding: 2px 6px; border-radius: 6px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <a href="index.html">← 返回总览</a>
+    <h1>可视化审查工具（projects/reviewviz）</h1>
+
+    <div class="box">
+      <h3>能力矩阵</h3>
+      <span class="chip">依赖图</span>
+      <span class="chip">Blast Radius</span>
+      <span class="chip">循环依赖检测</span>
+      <span class="chip">变更波及分析</span>
+      <span class="chip">Markdown 报告导出</span>
+    </div>
+
+    <div class="box">
+      <h3>文件映射</h3>
+      <p><code>reviewviz_analyze.py</code>：并发扫描、建图、计算风险与影响范围。</p>
+      <p><code>reviewviz_viewer.html</code>：交互式图谱展示和筛选。</p>
+      <p><code>reviewviz_report.json</code> / <code>reviewviz_report.md</code>：分析产物。</p>
+    </div>
+
+    <div class="box">
+      <h3>建议入口</h3>
+      <p><code>python reviewviz_analyze.py --root . --out reviewviz_report.json</code></p>
+      <p>然后浏览器打开 <code>reviewviz_viewer.html</code> 载入报告。</p>
+    </div>
+  </div>
+</body>
+</html>

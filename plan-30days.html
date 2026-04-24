@@ -1,0 +1,2033 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ML工程修炼场</title>
+  <style>
+    :root {
+      --bg: #0a0f1f;
+      --card: #101a38;
+      --card-soft: #182a57;
+      --text: #ecf1ff;
+      --muted: #9fadd8;
+      --line: #2d3e7a;
+      --accent: #4fa5ff;
+      --ok: #21cf7a;
+      --warn: #ffcc57;
+      --enemy: #f16464;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 20px;
+      font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      color: var(--text);
+      background: linear-gradient(135deg, #060a17, #111a36 45%, #060d20);
+    }
+    a { color: #9fcbff; text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .wrap { max-width: 1200px; margin: 0 auto; display: grid; gap: 14px; }
+    .panel {
+      background: rgba(16, 26, 56, 0.88);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 14px;
+    }
+    .header h1 { margin: 0 0 6px; font-size: 24px; }
+    .header p { margin: 0; color: var(--muted); font-size: 14px; }
+    .grid-2 { display: grid; grid-template-columns: 1.2fr 1fr; gap: 14px; }
+    .stats { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .pill {
+      background: var(--card-soft);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 6px 10px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .progress {
+      margin-top: 10px;
+      height: 10px;
+      border-radius: 999px;
+      background: #0d1735;
+      border: 1px solid var(--line);
+      overflow: hidden;
+    }
+    .bar {
+      height: 100%;
+      width: 0;
+      background: linear-gradient(90deg, #5287ff, #50d3ff);
+      transition: width 0.2s;
+    }
+    .btn {
+      cursor: pointer;
+      border: 1px solid var(--line);
+      background: #0f1a3a;
+      color: var(--text);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 13px;
+    }
+    .btn:hover { border-color: var(--accent); }
+    .title { margin: 0 0 10px; font-size: 16px; }
+    .list { display: grid; gap: 8px; }
+    .item {
+      border: 1px solid var(--line);
+      background: rgba(24, 42, 87, 0.62);
+      border-radius: 8px;
+      padding: 10px;
+      font-size: 13px;
+    }
+    .item b { font-size: 14px; }
+    .item p { margin: 6px 0 0; color: var(--muted); }
+    .training-card {
+      border: 1px solid var(--line);
+      background: rgba(24, 42, 87, 0.52);
+      border-radius: 10px;
+      padding: 10px;
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 10px;
+      align-items: start;
+    }
+    .training-card.done { border-color: #2e9060; background: rgba(20, 62, 45, 0.6); }
+    .training-card.today { border-color: var(--warn); }
+    .training-card input { margin-top: 2px; width: 18px; height: 18px; accent-color: var(--ok); cursor: pointer; }
+    .tag {
+      display: inline-block;
+      font-size: 12px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      color: #bdd2ff;
+      margin-left: 6px;
+    }
+    .arena-grid {
+      margin-top: 8px;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+    }
+    .cell {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #0d1734;
+      aspect-ratio: 1 / 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      cursor: pointer;
+      user-select: none;
+    }
+    .cell:hover { border-color: var(--accent); }
+    .viz-grid { display: grid; grid-template-columns: 260px 1fr 1fr; gap: 10px; }
+    .ring-wrap { display: flex; align-items: center; justify-content: center; min-height: 210px; }
+    .ring {
+      width: 170px;
+      height: 170px;
+      transform: rotate(-90deg);
+    }
+    .ring text {
+      transform: rotate(90deg);
+      transform-origin: center;
+      fill: var(--text);
+      font-size: 16px;
+      text-anchor: middle;
+      dominant-baseline: middle;
+    }
+    .ring-bg { fill: none; stroke: #243665; stroke-width: 10; }
+    .ring-fg { fill: none; stroke: url(#ringGradient); stroke-width: 10; stroke-linecap: round; transition: stroke-dashoffset 0.25s; }
+    .heatmap-grid {
+      display: grid;
+      grid-template-columns: repeat(10, 1fr);
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .heat-cell {
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      min-height: 24px;
+      background: #111d3d;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      color: #bfcfff;
+    }
+    .heat-cell.done { background: #1d6e4a; border-color: #2e9060; color: #e9fff3; }
+    .bars { display: grid; gap: 8px; margin-top: 10px; }
+    .bar-row { display: grid; grid-template-columns: 90px 1fr 42px; gap: 8px; align-items: center; }
+    .mini-track {
+      height: 12px;
+      background: #0f1a38;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .mini-fill { height: 100%; width: 0; background: linear-gradient(90deg, #578eff, #57d2ff); transition: width 0.2s; }
+    .badge-grid { display: grid; grid-template-columns: repeat(5, minmax(120px, 1fr)); gap: 10px; }
+    .badge-card {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: rgba(24, 42, 87, 0.52);
+      padding: 10px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .badge-card img {
+      width: 84px;
+      height: 84px;
+      display: block;
+      margin: 0 auto 6px;
+      transition: transform 0.25s ease, filter 0.25s ease;
+    }
+    .badge-card.unlocked {
+      animation: floatBadge 2.6s ease-in-out infinite;
+    }
+    .badge-card.unlocked:hover {
+      transform: translateY(-4px) scale(1.03);
+      box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 10px 24px rgba(0, 0, 0, 0.35);
+    }
+    .badge-card.unlocked:hover img {
+      transform: rotate(-8deg) scale(1.08);
+      filter: drop-shadow(0 0 8px rgba(123, 202, 255, 0.6));
+    }
+    .badge-card.locked img { filter: grayscale(1) brightness(0.55); }
+    .badge-card.locked {
+      opacity: 0.8;
+      background: rgba(40, 48, 76, 0.45);
+    }
+    .badge-card.common.unlocked { border-color: #4ea7ff; box-shadow: inset 0 0 0 1px rgba(78, 167, 255, 0.25); }
+    .badge-card.rare.unlocked { border-color: #3fd788; box-shadow: inset 0 0 0 1px rgba(63, 215, 136, 0.25); }
+    .badge-card.epic.unlocked { border-color: #a978ff; box-shadow: inset 0 0 0 1px rgba(169, 120, 255, 0.28); }
+    .badge-card.legendary.unlocked { border-color: #ffbf4d; box-shadow: inset 0 0 0 1px rgba(255, 191, 77, 0.32); }
+    .badge-card::after {
+      content: "";
+      position: absolute;
+      inset: -20% -60%;
+      transform: rotate(18deg) translateX(-120%);
+      background: linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(255,255,255,.16) 50%, rgba(255,255,255,0) 100%);
+      pointer-events: none;
+      opacity: 0;
+    }
+    .badge-card.unlocked:hover::after {
+      opacity: 1;
+      transition: transform 0.6s ease;
+      transform: rotate(18deg) translateX(120%);
+    }
+    .badge-status { margin-top: 4px; font-size: 11px; }
+    .badge-rarity {
+      margin-top: 4px;
+      font-size: 11px;
+      letter-spacing: 0.3px;
+    }
+    .rarity-common { color: #7ec2ff; }
+    .rarity-rare { color: #69e4a8; }
+    .rarity-epic { color: #c8a6ff; }
+    .rarity-legendary { color: #ffd27f; }
+    @keyframes floatBadge {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-3px); }
+    }
+    .sota-grid {
+      display: grid;
+      grid-template-columns: 1.1fr 1fr;
+      gap: 10px;
+    }
+    .sota-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    .sota-table th, .sota-table td {
+      border: 1px solid var(--line);
+      padding: 8px;
+      text-align: left;
+      vertical-align: top;
+    }
+    .sota-table th {
+      background: rgba(56, 82, 151, 0.3);
+      color: #d6e2ff;
+    }
+    .sota-checklist {
+      display: grid;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .sota-task {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 8px;
+      background: rgba(20, 33, 68, 0.65);
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 8px;
+      align-items: start;
+      font-size: 13px;
+    }
+    .sota-task.done {
+      border-color: #2e9060;
+      background: rgba(19, 62, 44, 0.55);
+    }
+    .sota-task input {
+      margin-top: 3px;
+      accent-color: var(--ok);
+      width: 16px;
+      height: 16px;
+    }
+    .sota-kpi {
+      margin-top: 8px;
+      font-size: 13px;
+      color: #c5d5ff;
+    }
+    .sota-output {
+      width: 100%;
+      min-height: 320px;
+      margin-top: 10px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #0e1733;
+      color: #dce6ff;
+      padding: 10px;
+      font-size: 12px;
+      line-height: 1.5;
+      resize: vertical;
+      white-space: pre;
+      font-family: Consolas, "Courier New", monospace;
+    }
+    .evo-grid {
+      display: grid;
+      grid-template-columns: 1.1fr 1fr;
+      gap: 10px;
+    }
+    .evo-input, .evo-output {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #0e1733;
+      color: #dce6ff;
+      padding: 10px;
+      font-size: 12px;
+      line-height: 1.5;
+      font-family: Consolas, "Courier New", monospace;
+      resize: vertical;
+    }
+    .evo-input { min-height: 160px; }
+    .evo-output { min-height: 260px; white-space: pre-wrap; }
+    .evo-list {
+      margin-top: 8px;
+      display: grid;
+      gap: 6px;
+    }
+    .evo-item {
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: rgba(20, 33, 68, 0.65);
+      padding: 8px;
+      font-size: 12px;
+      color: #c9d7ff;
+    }
+    .idle-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .idle-value {
+      font-size: 20px;
+      font-weight: 700;
+      color: #8ee8ff;
+    }
+    .idle-shop {
+      display: grid;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .idle-upgrade {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: rgba(20, 33, 68, 0.65);
+      padding: 8px;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+      align-items: center;
+      font-size: 12px;
+    }
+    .idle-achievements {
+      display: grid;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .idle-ach {
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 7px;
+      font-size: 12px;
+      color: var(--muted);
+      background: rgba(15, 26, 58, 0.55);
+    }
+    .idle-ach.unlocked {
+      border-color: #3aa56f;
+      color: #d9ffea;
+      background: rgba(22, 68, 48, 0.52);
+    }
+    .sota-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 8px;
+      align-items: center;
+    }
+    .sota-select {
+      border: 1px solid var(--line);
+      background: #0f1a3a;
+      color: var(--text);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 13px;
+      min-width: 140px;
+    }
+    .tri-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+    .joker-card {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: linear-gradient(160deg, #21295e, #121a3a);
+      padding: 10px;
+      min-height: 110px;
+    }
+    .joker-title { font-size: 14px; color: #ffd27f; }
+    .joker-desc { font-size: 12px; color: var(--muted); margin-top: 6px; }
+    .memory-board { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 8px; }
+    .memory-card {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      min-height: 52px;
+      font-size: 22px;
+      background: #0f1a38;
+      color: #d9e6ff;
+      cursor: pointer;
+    }
+    .memory-card.matched { background: #1f6a4b; border-color: #3aa56f; }
+    .draw-wrap { margin-top: 8px; }
+    .draw-canvas {
+      width: 100%;
+      max-width: 420px;
+      height: 280px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      touch-action: none;
+      display: block;
+    }
+    .foot { color: var(--muted); font-size: 12px; text-align: center; }
+    @media (max-width: 980px) {
+      .grid-2 { grid-template-columns: 1fr; }
+      .viz-grid { grid-template-columns: 1fr; }
+      .badge-grid { grid-template-columns: repeat(2, minmax(120px, 1fr)); }
+      .sota-grid { grid-template-columns: 1fr; }
+      .evo-grid { grid-template-columns: 1fr; }
+      .idle-grid { grid-template-columns: 1fr; }
+      .tri-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+  <style>
+    :root {
+      --bg: #090313;
+      --text: #f8f4ff;
+      --muted: #cbc2e8;
+      --line: rgba(255, 255, 255, 0.18);
+      --accent: #ff5cc8;
+    }
+    body {
+      background:
+        radial-gradient(circle at 8% 10%, rgba(255, 64, 181, 0.35), transparent 35%),
+        radial-gradient(circle at 86% 14%, rgba(71, 194, 255, 0.32), transparent 32%),
+        radial-gradient(circle at 80% 84%, rgba(150, 255, 127, 0.2), transparent 28%),
+        radial-gradient(circle at 20% 82%, rgba(179, 92, 255, 0.3), transparent 30%),
+        linear-gradient(140deg, #0d0621 0%, #170a31 48%, #110a22 100%);
+      color: var(--text);
+    }
+    .wrap {
+      max-width: 1320px;
+      gap: 16px;
+    }
+    .panel {
+      background: linear-gradient(160deg, rgba(255,255,255,0.1), rgba(255,255,255,0.04));
+      border: 1px solid var(--line);
+      box-shadow: 0 12px 36px rgba(4, 0, 20, 0.45), inset 0 0 40px rgba(255,255,255,0.03);
+      backdrop-filter: blur(14px) saturate(130%);
+      border-radius: 16px;
+    }
+    .title {
+      font-size: 17px;
+      letter-spacing: 0.3px;
+    }
+    .item,
+    .training-card,
+    .sota-task,
+    .idle-upgrade,
+    .evo-item,
+    .joker-card {
+      background: linear-gradient(165deg, rgba(255,255,255,0.1), rgba(255,255,255,0.03)) !important;
+      border: 1px solid rgba(255,255,255,0.15) !important;
+      border-radius: 12px;
+    }
+    .header h1 {
+      font-size: 30px;
+      background: linear-gradient(90deg, #ffe37b, #ff78db, #87ccff, #8ef89a);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .header p { color: #e6ddff; }
+    .pill {
+      background: linear-gradient(90deg, rgba(255,120,219,0.2), rgba(93,194,255,0.2));
+      border: 1px solid rgba(255,255,255,0.22);
+      color: #f4ecff;
+    }
+    .progress {
+      border: 1px solid rgba(255,255,255,0.2);
+      background: rgba(10, 4, 25, 0.7);
+      height: 12px;
+    }
+    .bar {
+      background: linear-gradient(90deg, #ff6fd8, #7f7bff, #65d3ff, #89ff9e);
+      box-shadow: 0 0 12px rgba(255, 103, 223, 0.6);
+    }
+    .btn {
+      border: 1px solid rgba(255,255,255,0.24);
+      background: linear-gradient(120deg, rgba(255,99,212,0.25), rgba(88,165,255,0.24));
+      color: #fff;
+      transition: transform 0.14s ease, box-shadow 0.14s ease;
+    }
+    .btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 14px rgba(244, 74, 211, 0.35);
+      border-color: rgba(255,255,255,0.42);
+    }
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+      box-shadow: none;
+    }
+    .ring-bg { stroke: rgba(255,255,255,0.18); }
+    .ring-fg { stroke: url(#ringGradient); filter: drop-shadow(0 0 8px rgba(255,105,222,0.6)); }
+    #ringGradient stop:first-child { stop-color: #ff70dc; }
+    #ringGradient stop:last-child { stop-color: #73d9ff; }
+    .heat-cell {
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.16);
+      color: #efe6ff;
+    }
+    .heat-cell.done {
+      background: linear-gradient(120deg, rgba(255,117,216,0.5), rgba(95,226,140,0.45));
+      border-color: rgba(255,255,255,0.35);
+    }
+    .mini-track {
+      background: rgba(10, 4, 24, 0.75);
+      border: 1px solid rgba(255,255,255,0.2);
+    }
+    .mini-fill { background: linear-gradient(90deg, #ff85de, #79b6ff, #99ffb3); }
+    .memory-card {
+      background: linear-gradient(165deg, rgba(255,255,255,0.15), rgba(255,255,255,0.05));
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.2);
+    }
+    .memory-card.matched {
+      background: linear-gradient(135deg, rgba(135,255,183,0.55), rgba(127,173,255,0.45));
+      color: #f9fffc;
+    }
+    .draw-canvas {
+      border: 1px solid rgba(255,255,255,0.24);
+      box-shadow: inset 0 0 18px rgba(0,0,0,0.08), 0 8px 18px rgba(0,0,0,0.22);
+    }
+    .sota-output,
+    .evo-input,
+    .evo-output {
+      background: rgba(18, 8, 40, 0.72);
+      border: 1px solid rgba(255,255,255,0.2);
+      color: #f5eeff;
+    }
+    .tag {
+      border: 1px solid rgba(255,255,255,0.24);
+      color: #f8ecff;
+      background: rgba(255,255,255,0.08);
+    }
+    .training-card.today {
+      box-shadow: 0 0 0 1px rgba(255,201,120,0.45), 0 0 18px rgba(255,185,90,0.25);
+    }
+    .training-card.done,
+    .sota-task.done,
+    .idle-ach.unlocked {
+      background: linear-gradient(145deg, rgba(84, 255, 178, 0.24), rgba(95, 150, 255, 0.24)) !important;
+      border-color: rgba(168, 255, 216, 0.5) !important;
+    }
+    .badge-card.legendary.unlocked {
+      box-shadow: inset 0 0 0 1px rgba(255, 204, 107, 0.7), 0 0 18px rgba(255, 183, 67, 0.42);
+    }
+    .foot {
+      color: #efe5ff;
+      opacity: 0.85;
+    }
+    .frontstage {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 16px;
+    }
+    .flower-panel {
+      min-height: 72vh;
+      position: relative;
+      overflow: hidden;
+    }
+    .flower-canvas {
+      width: 100%;
+      height: 66vh;
+      border: 1px solid rgba(255,255,255,0.2);
+      border-radius: 14px;
+      background: radial-gradient(circle at 50% 50%, rgba(255,255,255,0.06), rgba(0,0,0,0.25));
+      display: block;
+    }
+    .flower-kpi {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+    }
+    .reel-panel {
+      min-height: 72vh;
+      overflow: hidden;
+      position: relative;
+    }
+    .reel {
+      height: 66vh;
+      overflow-y: auto;
+      scroll-snap-type: y mandatory;
+      border: 1px solid rgba(255,255,255,0.2);
+      border-radius: 14px;
+      background: rgba(8, 6, 21, 0.45);
+    }
+    .reel-card {
+      min-height: 66vh;
+      padding: 18px;
+      scroll-snap-align: start;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 10px;
+      border-bottom: 1px solid rgba(255,255,255,0.12);
+    }
+    .reel-card h3 {
+      margin: 0;
+      font-size: 24px;
+      background: linear-gradient(90deg, #ffb4f0, #9fd6ff);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .reel-card p { margin: 0; color: #e8ddff; line-height: 1.55; }
+    .reel-progress {
+      margin-top: 8px;
+      font-size: 12px;
+      color: #e8ddff;
+      opacity: 0.88;
+    }
+    .backstage {
+      display: none;
+    }
+    .backstage.open {
+      display: grid;
+      gap: 16px;
+      margin-top: 16px;
+    }
+    .backstage-toggle {
+      margin-top: 8px;
+      font-size: 12px;
+      opacity: 0.9;
+    }
+    @media (max-width: 980px) {
+      .frontstage { grid-template-columns: 1fr; }
+      .flower-panel, .reel-panel { min-height: auto; }
+      .flower-canvas, .reel { height: 58vh; }
+      .reel-card { min-height: 58vh; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <section class="panel header">
+      <h1>ML工程修炼场（70%现成代码版）</h1>
+      <p>你要的是速度，不是苦修。这里改成“现成教程 + 现成项目 + 前沿题池 + 游戏化实战”，先复用70%再定制30%。</p>
+      <div class="stats">
+        <span class="pill" id="doneCount">任务：0 / 30</span>
+        <span class="pill" id="xpCount">经验：0 XP</span>
+        <span class="pill" id="levelCount">等级：Lv.1 新手工程兵</span>
+        <span class="pill" id="todayCount">今日：Day 1</span>
+      </div>
+      <div class="progress"><div class="bar" id="progressBar"></div></div>
+      <div class="backstage-toggle">
+        <button class="btn" id="toggleBackstageBtn" type="button">展开后台展示区</button>
+      </div>
+    </section>
+
+    <section class="frontstage">
+      <article class="panel flower-panel">
+        <h2 class="title">代码进度花（实时反馈）</h2>
+        <canvas id="progressFlowerCanvas" class="flower-canvas" width="900" height="520"></canvas>
+        <div class="flower-kpi">
+          <span class="pill">完成任务：<span id="flowerDoneKpi">0</span></span>
+          <span class="pill">总经验：<span id="flowerXpKpi">0</span></span>
+          <span class="pill">挂机速率：<span id="flowerRateKpi">0</span>/s</span>
+        </div>
+      </article>
+      <article class="panel reel-panel">
+        <h2 class="title">题目滚轮（沉浸冲刺）</h2>
+        <div class="reel" id="challengeReel"></div>
+        <div class="reel-progress" id="challengeReelProgress">题目 1 / 1</div>
+      </article>
+    </section>
+
+    <div id="backstage" class="backstage">
+
+    <section class="panel">
+      <h2 class="title">战力可视化面板</h2>
+      <div class="viz-grid">
+        <div class="item ring-wrap">
+          <svg class="ring" viewBox="0 0 120 120">
+            <defs>
+              <linearGradient id="ringGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#5d8dff"></stop>
+                <stop offset="100%" stop-color="#58d4ff"></stop>
+              </linearGradient>
+            </defs>
+            <circle class="ring-bg" cx="60" cy="60" r="46"></circle>
+            <circle class="ring-fg" id="ringProgress" cx="60" cy="60" r="46"></circle>
+            <text id="ringLabel" x="60" y="60">0%</text>
+          </svg>
+        </div>
+        <div class="item">
+          <b>30天热力图</b>
+          <p>完成即点亮。连续点亮越长，说明你的执行力越稳。</p>
+          <div class="heatmap-grid" id="heatmap"></div>
+        </div>
+        <div class="item">
+          <b>技能分布</b>
+          <p>看你练的是数据、模型、工程还是安全，不要偏科。</p>
+          <div class="bars" id="skillBars"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <article class="panel">
+        <h2 class="title">现成教程（直接学）</h2>
+        <div class="list" id="tutorialList"></div>
+      </article>
+      <article class="panel">
+        <h2 class="title">开源实战项目（直接拆）</h2>
+        <div class="list" id="ossList"></div>
+      </article>
+    </section>
+
+    <section class="panel">
+      <h2 class="title">多面体徽章收藏</h2>
+      <div class="badge-grid" id="badgeGrid"></div>
+    </section>
+
+    <section class="grid-2">
+      <article class="panel">
+        <h2 class="title">前沿题池与挑战（直接刷）</h2>
+        <div class="list" id="frontierList"></div>
+      </article>
+      <article class="panel">
+        <h2 class="title">极速模式（70%现成脚手架）</h2>
+        <div class="list" id="fastTrackList"></div>
+      </article>
+    </section>
+
+    <section class="panel">
+      <h2 class="title">SOTA驾驶员训练模块</h2>
+      <div class="sota-grid">
+        <div class="item">
+          <b>驾驶员层次模型</b>
+          <table class="sota-table">
+            <thead>
+              <tr><th>层次</th><th>行为特征</th><th>产出</th></tr>
+            </thead>
+            <tbody id="sotaLevelTable"></tbody>
+          </table>
+          <div class="sota-kpi" id="sotaProgressInfo">SOTA进度：0 / 5 能力模块完成</div>
+        </div>
+        <div class="item">
+          <b>首个SOTA实验（打钩执行）</b>
+          <div class="sota-checklist" id="sotaChecklist"></div>
+          <div class="sota-controls">
+            <select id="sotaTrackSelect" class="sota-select" aria-label="选择训练赛道">
+              <option value="kaggle">Kaggle 数据赛道</option>
+              <option value="llm">LLM 工程赛道</option>
+              <option value="ctf">CTF 攻防赛道</option>
+              <option value="aimo">AIMO 数学推理赛道</option>
+            </select>
+            <select id="sotaDifficultySelect" class="sota-select" aria-label="选择训练难度">
+              <option value="basic">基础</option>
+              <option value="advanced">进阶</option>
+              <option value="competition">竞赛</option>
+            </select>
+            <button class="btn" id="generateSotaCardBtn" type="button">一键生成今日SOTA任务卡</button>
+            <button class="btn" id="copySotaCardBtn" type="button">复制任务卡</button>
+          </div>
+          <textarea class="sota-output" id="sotaCardOutput" readonly>点击“一键生成今日SOTA任务卡”开始。</textarea>
+        </div>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <article class="panel">
+        <h2 class="title">30天主线任务</h2>
+        <div class="list" id="planList"></div>
+      </article>
+      <article class="panel">
+        <h2 class="title">对弈修炼场（LLM Harness 风格）</h2>
+        <div class="item">
+          <b>规则</b>
+          <p>你是 ○，系统是 ●。每完成一个 Day，获得 1 手棋。你先落子，系统随后自动回应。先连成 4 子（横/竖/斜）即胜。</p>
+        </div>
+        <div class="arena-grid" id="arena"></div>
+        <div class="stats">
+          <span class="pill" id="arenaStatus">状态：进行中</span>
+          <button class="btn" id="grantMoveBtn" type="button">领取一手（完成任务后）</button>
+          <button class="btn" id="resetArenaBtn" type="button">重置棋盘</button>
+        </div>
+      </article>
+    </section>
+
+    <section class="panel">
+      <h2 class="title">大模型问答辅助框（自我进化）</h2>
+      <div class="evo-grid">
+        <div class="item">
+          <b>先扔改进内容</b>
+          <p>把你今天发现的问题、新策略、失败案例直接贴进来，再点“吸收到教程”。</p>
+          <textarea id="evoInput" class="evo-input" placeholder="例如：今天发现A/B实验里，B版更稳，因为..."></textarea>
+          <div class="sota-controls">
+            <button class="btn" id="evoIngestBtn" type="button">吸收到教程</button>
+            <button class="btn" id="evoPromptBtn" type="button">生成LLM提问提示词</button>
+            <button class="btn" id="evoCopyBtn" type="button">复制进化结果</button>
+          </div>
+        </div>
+        <div class="item">
+          <b>自动进化输出</b>
+          <textarea id="evoOutput" class="evo-output" readonly>这里会生成“下一版教程 + 可直接问大模型的提示词”。</textarea>
+          <div class="evo-list" id="evoHistory"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2 class="title">挂机成就系统（放置玩法）</h2>
+      <div class="idle-grid">
+        <div class="item">
+          <b>资源面板</b>
+          <p>挂机会自动产出「算力币」。完成任务、徽章和升级都会加速。</p>
+          <div class="stats">
+            <span class="pill">算力币：<span id="idleCoins">0</span></span>
+            <span class="pill">每秒产出：<span id="idleRate">0</span></span>
+            <span class="pill">点击收益：<span id="idleClickPower">1</span></span>
+          </div>
+          <div class="sota-controls">
+            <button class="btn" id="idleClickBtn" type="button">手动采集 +1</button>
+            <button class="btn" id="idleClaimOfflineBtn" type="button">领取离线收益</button>
+          </div>
+          <div class="sota-kpi" id="idleOfflineInfo">离线收益：0</div>
+          <div class="idle-shop" id="idleShop"></div>
+        </div>
+        <div class="item">
+          <b>挂机成就</b>
+          <div class="idle-achievements" id="idleAchievements"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2 class="title">小游戏工坊（小丑牌 + 记忆卡片 + 画板）</h2>
+      <div class="tri-grid">
+        <div class="item">
+          <b>小丑牌（Joker）</b>
+          <p>抽一张牌获得限时加成，直接影响挂机系统。</p>
+          <div class="sota-controls">
+            <button class="btn" id="jokerDrawBtn" type="button">抽一张小丑牌</button>
+          </div>
+          <div class="joker-card" id="jokerCard">
+            <div class="joker-title">暂无加成</div>
+            <div class="joker-desc">点击抽牌获得随机效果。</div>
+          </div>
+        </div>
+        <div class="item">
+          <b>记忆卡片</b>
+          <p>翻牌配对，配对成功有算力币奖励。</p>
+          <div class="stats">
+            <span class="pill">步数：<span id="memoryMoves">0</span></span>
+            <span class="pill">配对：<span id="memoryPairs">0</span>/4</span>
+            <button class="btn" id="memoryResetBtn" type="button">重开</button>
+          </div>
+          <div class="memory-board" id="memoryBoard"></div>
+        </div>
+        <div class="item">
+          <b>画板</b>
+          <p>记录你的思路、流程图、公式。支持清空。</p>
+          <div class="draw-wrap">
+            <canvas id="ideaCanvas" class="draw-canvas" width="420" height="280"></canvas>
+          </div>
+          <div class="sota-controls">
+            <button class="btn" id="canvasClearBtn" type="button">清空画板</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2 class="title">Boss关（每周验收）</h2>
+      <div class="list" id="bossList"></div>
+      <div class="stats" style="margin-top:10px;">
+        <button class="btn" id="resetAllBtn" type="button">重置全部进度</button>
+      </div>
+    </section>
+    <p class="foot">本地保存：任务进度 / 经验等级 / 棋盘状态都存在浏览器 localStorage。</p>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "ml-arena.v5";
+    const tutorials = [
+      ["Kaggle Micro-courses 汇总", "https://github.com/drakearch/kaggle-courses", "Kaggle全套微课程镜像，直接按notebook刷。"],
+      ["Anthropic 交互式教程", "https://github.com/anthropics/prompt-eng-interactive-tutorial", "9章交互课程，练Prompt与推理工作流。"],
+      ["Anthropic Prompt Docs", "https://docs.anthropic.com/en/docs/intro-to-prompting", "官方进阶文档，包含prompt generator与评估思路。"],
+      ["GitHub Skills 官方", "https://github.com/skills", "在真实仓库里做交互练习，不是假教程。"],
+      ["Lichess 交互课程", "https://lichess.org/practice/", "类Duolingo国际象棋练法，用于训练策略思维。"]
+    ];
+
+    const ossProjects = [
+      ["scikit-learn", "https://github.com/scikit-learn/scikit-learn", "学 API 设计、测试、文档规范。"],
+      ["mlflow", "https://github.com/mlflow/mlflow", "学实验管理、模型注册、部署流程。"],
+      ["dvc", "https://github.com/iterative/dvc", "学数据和模型版本化、可复现实践。"],
+      ["evidently", "https://github.com/evidentlyai/evidently", "学数据漂移、模型监控与告警。"],
+      ["kedro", "https://github.com/kedro-org/kedro", "学结构化数据科学工程模板。"]
+    ];
+
+    const frontierChallenges = [
+      ["AIMO 进展赛代码", "https://github.com/project-numina/aimo-progress-prize", "AIMO获奖方案，可直接看训练与推理代码。"],
+      ["AIMO-2 论文入口", "https://arxiv.org/abs/2504.16891", "最新数学推理SOTA路线：CoT + TIR + GenSelect。"],
+      ["picoCTF", "https://picoctf.org/", "顶尖入门CTF，覆盖Web/Crypto/Reverse/Pwn。"],
+      ["OverTheWire", "https://overthewire.org/wargames/", "系统与安全基本功训练，SSH闯关。"],
+      ["Pwnable.kr", "http://pwnable.kr/", "经典二进制利用题池，偏硬核。"]
+    ];
+
+    const fastTracks = [
+      ["数据赛极速线", "开局先Fork `drakearch/kaggle-courses`，选 `intermediate_machine_learning` 连刷7个notebook，再进Kaggle实战。"],
+      ["LLM工程极速线", "跑 `anthropics/prompt-eng-interactive-tutorial`，然后用GitHub Skills做CI/CD与PR自动化。"],
+      ["攻防思维极速线", "先刷 picoCTF 基础，再切 OverTheWire Bandit，最后进 pwnable.kr。"],
+      ["数学推理极速线", "先看 AIMO-2 方案，再读 `project-numina/aimo-progress-prize` 的 `kaggle-solution.ipynb`。"],
+      ["执行原则", "每天只选1条线，90分钟冲刺；禁止收藏癖，要求当天可运行、可提交、可复盘。"]
+    ];
+    const sotaLevels = [
+      ["乘客", "把问题整包丢给AI，直接复制结果", "快但风险高，可信度低"],
+      ["普通司机", "能提需求、改小bug、跑通流程", "可完成常规任务，提升有限"],
+      ["SOTA领航员", "任务分解 + 并行探索 + 自动验证 + 反向驯化", "10x效率与创新方案"]
+    ];
+    const sotaCoreSkills = [
+      "任务分解（MECE）：把模糊需求拆成可执行原子任务",
+      "提示模板化：角色/数据/约束/禁止项全部明确",
+      "并行探索：一次性生成3套方案并发对比",
+      "自动验证：泄露、特征一致性、分数稳定性红绿灯",
+      "反向驯化：配置文件固化偏好，持续纠错迭代"
+    ];
+    const sotaChallenge = [
+      "分解：写出至少4个模块的任务树",
+      "提示：用模板生成完整代码（含约束与禁止项）",
+      "并行：生成3版特征工程并并发运行",
+      "验证：必须附带自动验证块并通过",
+      "复盘：记录时间与质量对比（旧流程 vs 新流程）"
+    ];
+
+    const plan = [
+      ["Day 1", "环境与项目骨架", "搭 venv + pytest + ruff + 目录结构。", "Microsoft Data Science For Beginners"],
+      ["Day 2", "数据体检", "字段类型、缺失值、重复值检查脚本。", "Microsoft Data Science For Beginners"],
+      ["Day 3", "数据清洗", "封装清洗函数并写测试。", "scikit-learn"],
+      ["Day 4", "EDA", "输出 3 条可落地分析结论。", "Hands-on Machine Learning"],
+      ["Day 5", "特征工程", "编码/标准化/分箱 pipeline。", "scikit-learn"],
+      ["Day 6", "分类 baseline", "训练 + 指标记录。", "Hands-on Machine Learning"],
+      ["Day 7", "周复盘", "不看旧代码重做流程。", "MadeWithML"],
+      ["Day 8", "数据泄漏", "制造泄漏并修复。", "MadeWithML"],
+      ["Day 9", "CV + 调参", "交叉验证和参数搜索。", "scikit-learn"],
+      ["Day 10", "评估脚本", "ROC-AUC/PR/F1 分离输出。", "Hands-on Machine Learning"],
+      ["Day 11", "回归 baseline", "比较 MAE/RMSE。", "scikit-learn"],
+      ["Day 12", "误差分析", "失败案例分群分析。", "MadeWithML"],
+      ["Day 13", "重构入口", "argparse + 模块化。", "kedro"],
+      ["Day 14", "里程碑 v0.2", "可一键跑训练+评估。", "dvc"],
+      ["Day 15", "实验记录器", "本地 JSON/CSV 追踪 run。", "mlflow"],
+      ["Day 16", "接入 MLflow", "记录参数、指标、模型。", "mlflow"],
+      ["Day 17", "模型持久化", "joblib 保存与加载。", "mlflow"],
+      ["Day 18", "FastAPI 推理", "实现 /predict + 校验。", "MadeWithML"],
+      ["Day 19", "接口测试", "覆盖正常/异常输入。", "scikit-learn"],
+      ["Day 20", "批量推理", "batch 结果与异常日志。", "dvc"],
+      ["Day 21", "里程碑 v0.3", "离线训练 + 在线推理。", "kedro"],
+      ["Day 22", "漂移概念", "理解 data/concept drift。", "evidently"],
+      ["Day 23", "监控脚本", "输入分布 + 预测分布监控。", "evidently"],
+      ["Day 24", "鲁棒性", "错误处理、重试、日志。", "MadeWithML"],
+      ["Day 25", "DVC 可复现", "数据与模型版本化。", "dvc"],
+      ["Day 26", "需求变更演练", "新增特征并回归验证。", "dvc"],
+      ["Day 27", "质量日", "ruff + 类型注解 + 去重。", "scikit-learn"],
+      ["Day 28", "全链路演练", "从原始数据到 API 全流程。", "kedro"],
+      ["Day 29", "技术文档", "架构图 + 风险清单。", "MadeWithML"],
+      ["Day 30", "最终验收", "30 分钟内跑通并讲解系统。", "mlflow"]
+    ];
+    const badges = [
+      { name: "四面体", file: "badges/badge-tetrahedron.svg", unlock: 1, rarity: "common", rarityLabel: "普通" },
+      { name: "立方体", file: "badges/badge-cube.svg", unlock: 5, rarity: "rare", rarityLabel: "稀有" },
+      { name: "八面体", file: "badges/badge-octahedron.svg", unlock: 10, rarity: "rare", rarityLabel: "稀有" },
+      { name: "十二面体", file: "badges/badge-dodecahedron.svg", unlock: 18, rarity: "epic", rarityLabel: "史诗" },
+      { name: "二十面体", file: "badges/badge-icosahedron.svg", unlock: 26, rarity: "legendary", rarityLabel: "传说" }
+    ];
+
+    const boss = [
+      "Week 1：你能在 10 分钟讲清数据流和目录职责。",
+      "Week 2：你能独立完成训练、评估、误差分析闭环。",
+      "Week 3：你能把模型封装为可测试 API。",
+      "Week 4：你能做漂移监控、版本复现、文档交付。"
+    ];
+    const idleUpgrades = [
+      { id: "miner", name: "微型矿机", baseCost: 25, rateGain: 0.4, desc: "提高基础挂机效率" },
+      { id: "bot", name: "自动实验机器人", baseCost: 80, rateGain: 1.1, desc: "并行跑实验，稳步增产" },
+      { id: "cluster", name: "分布式集群", baseCost: 220, rateGain: 2.8, desc: "大幅提升每秒产出" },
+      { id: "booster", name: "点击增压器", baseCost: 120, clickGain: 2, desc: "每次手动采集收益增加" }
+    ];
+    const idleAchievementDefs = [
+      { id: "coin_100", name: "第一桶算力", desc: "累计达到 100 算力币", check: s => s.idle.totalEarned >= 100 },
+      { id: "coin_1000", name: "千币工程师", desc: "累计达到 1000 算力币", check: s => s.idle.totalEarned >= 1000 },
+      { id: "rate_10", name: "自动化起飞", desc: "每秒产出达到 10", check: s => computeIdleRate(s) >= 10 },
+      { id: "upgrade_6", name: "系统优化师", desc: "累计购买 6 次升级", check: s => Object.values(s.idle.upgrades).reduce((a, b) => a + b, 0) >= 6 },
+      { id: "task_15", name: "双线推进", desc: "30天任务完成 15 项", check: s => s.done.filter(Boolean).length >= 15 }
+    ];
+
+    const levelNames = ["新手工程兵", "代码学徒", "模型工匠", "系统骑士", "架构统帅"];
+    const arenaSize = 5;
+    const arenaTarget = 4;
+
+    const doneCountEl = document.getElementById("doneCount");
+    const xpCountEl = document.getElementById("xpCount");
+    const levelCountEl = document.getElementById("levelCount");
+    const todayCountEl = document.getElementById("todayCount");
+    const progressBarEl = document.getElementById("progressBar");
+    const tutorialListEl = document.getElementById("tutorialList");
+    const ossListEl = document.getElementById("ossList");
+    const frontierListEl = document.getElementById("frontierList");
+    const fastTrackListEl = document.getElementById("fastTrackList");
+    const planListEl = document.getElementById("planList");
+    const bossListEl = document.getElementById("bossList");
+    const ringProgressEl = document.getElementById("ringProgress");
+    const ringLabelEl = document.getElementById("ringLabel");
+    const heatmapEl = document.getElementById("heatmap");
+    const skillBarsEl = document.getElementById("skillBars");
+    const badgeGridEl = document.getElementById("badgeGrid");
+    const sotaLevelTableEl = document.getElementById("sotaLevelTable");
+    const sotaChecklistEl = document.getElementById("sotaChecklist");
+    const sotaProgressInfoEl = document.getElementById("sotaProgressInfo");
+    const generateSotaCardBtn = document.getElementById("generateSotaCardBtn");
+    const copySotaCardBtn = document.getElementById("copySotaCardBtn");
+    const sotaCardOutput = document.getElementById("sotaCardOutput");
+    const sotaTrackSelect = document.getElementById("sotaTrackSelect");
+    const sotaDifficultySelect = document.getElementById("sotaDifficultySelect");
+    const evoInputEl = document.getElementById("evoInput");
+    const evoOutputEl = document.getElementById("evoOutput");
+    const evoHistoryEl = document.getElementById("evoHistory");
+    const evoIngestBtn = document.getElementById("evoIngestBtn");
+    const evoPromptBtn = document.getElementById("evoPromptBtn");
+    const evoCopyBtn = document.getElementById("evoCopyBtn");
+    const idleCoinsEl = document.getElementById("idleCoins");
+    const idleRateEl = document.getElementById("idleRate");
+    const idleClickPowerEl = document.getElementById("idleClickPower");
+    const idleClickBtn = document.getElementById("idleClickBtn");
+    const idleClaimOfflineBtn = document.getElementById("idleClaimOfflineBtn");
+    const idleOfflineInfoEl = document.getElementById("idleOfflineInfo");
+    const idleShopEl = document.getElementById("idleShop");
+    const idleAchievementsEl = document.getElementById("idleAchievements");
+    const jokerDrawBtn = document.getElementById("jokerDrawBtn");
+    const jokerCardEl = document.getElementById("jokerCard");
+    const memoryBoardEl = document.getElementById("memoryBoard");
+    const memoryMovesEl = document.getElementById("memoryMoves");
+    const memoryPairsEl = document.getElementById("memoryPairs");
+    const memoryResetBtn = document.getElementById("memoryResetBtn");
+    const ideaCanvas = document.getElementById("ideaCanvas");
+    const canvasClearBtn = document.getElementById("canvasClearBtn");
+    const toggleBackstageBtn = document.getElementById("toggleBackstageBtn");
+    const backstageEl = document.getElementById("backstage");
+    const progressFlowerCanvas = document.getElementById("progressFlowerCanvas");
+    const flowerDoneKpiEl = document.getElementById("flowerDoneKpi");
+    const flowerXpKpiEl = document.getElementById("flowerXpKpi");
+    const flowerRateKpiEl = document.getElementById("flowerRateKpi");
+    const challengeReelEl = document.getElementById("challengeReel");
+    const challengeReelProgressEl = document.getElementById("challengeReelProgress");
+    const arenaEl = document.getElementById("arena");
+    const arenaStatusEl = document.getElementById("arenaStatus");
+    const grantMoveBtn = document.getElementById("grantMoveBtn");
+    const resetArenaBtn = document.getElementById("resetArenaBtn");
+    const resetAllBtn = document.getElementById("resetAllBtn");
+
+    function emptyBoard() {
+      return Array.from({ length: arenaSize * arenaSize }, () => "");
+    }
+
+    function defaultState() {
+      return {
+        done: Array.from({ length: plan.length }, () => false),
+        sotaDone: Array.from({ length: sotaChallenge.length }, () => false),
+        evoNotes: [],
+        evoGuide: "",
+        idle: {
+          coins: 0,
+          totalEarned: 0,
+          clickPower: 1,
+          upgrades: { miner: 0, bot: 0, cluster: 0, booster: 0 },
+          achievements: {},
+          lastTickAt: Date.now(),
+          offlinePending: 0
+        },
+        joker: { name: "暂无加成", desc: "点击抽牌获得随机效果。", rateMul: 1, clickMul: 1, expiresAt: 0 },
+        memory: { deck: [], open: [], matched: [], moves: 0, pairs: 0 },
+        arena: emptyBoard(),
+        credits: 0,
+        usedCredits: 0,
+        gameOver: false
+      };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return defaultState();
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed.done) || parsed.done.length !== plan.length) return defaultState();
+        if (!Array.isArray(parsed.sotaDone) || parsed.sotaDone.length !== sotaChallenge.length) parsed.sotaDone = Array.from({ length: sotaChallenge.length }, () => false);
+        if (!Array.isArray(parsed.evoNotes)) parsed.evoNotes = [];
+        if (typeof parsed.evoGuide !== "string") parsed.evoGuide = "";
+        if (!parsed.idle || typeof parsed.idle !== "object") parsed.idle = defaultState().idle;
+        if (typeof parsed.idle.coins !== "number") parsed.idle.coins = 0;
+        if (typeof parsed.idle.totalEarned !== "number") parsed.idle.totalEarned = 0;
+        if (typeof parsed.idle.clickPower !== "number") parsed.idle.clickPower = 1;
+        if (!parsed.idle.upgrades || typeof parsed.idle.upgrades !== "object") parsed.idle.upgrades = { miner: 0, bot: 0, cluster: 0, booster: 0 };
+        if (!parsed.idle.achievements || typeof parsed.idle.achievements !== "object") parsed.idle.achievements = {};
+        if (typeof parsed.idle.lastTickAt !== "number") parsed.idle.lastTickAt = Date.now();
+        if (typeof parsed.idle.offlinePending !== "number") parsed.idle.offlinePending = 0;
+        if (!parsed.joker || typeof parsed.joker !== "object") parsed.joker = defaultState().joker;
+        if (!parsed.memory || typeof parsed.memory !== "object") parsed.memory = defaultState().memory;
+        if (!Array.isArray(parsed.memory.deck) || parsed.memory.deck.length !== 8) parsed.memory.deck = makeMemoryDeck();
+        if (!Array.isArray(parsed.memory.open)) parsed.memory.open = [];
+        if (!Array.isArray(parsed.memory.matched)) parsed.memory.matched = [];
+        if (typeof parsed.memory.moves !== "number") parsed.memory.moves = 0;
+        if (typeof parsed.memory.pairs !== "number") parsed.memory.pairs = 0;
+        if (!Array.isArray(parsed.arena) || parsed.arena.length !== arenaSize * arenaSize) parsed.arena = emptyBoard();
+        if (typeof parsed.credits !== "number") parsed.credits = 0;
+        if (typeof parsed.usedCredits !== "number") parsed.usedCredits = 0;
+        if (typeof parsed.gameOver !== "boolean") parsed.gameOver = false;
+        return parsed;
+      } catch {
+        return defaultState();
+      }
+    }
+
+    function saveState(state) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function computeIdleRate(state) {
+      const doneTasks = state.done.filter(Boolean).length;
+      const unlockedBadges = badges.filter(b => doneTasks >= b.unlock).length;
+      const levelBonus = Object.values(state.idle.upgrades).reduce((a, b) => a + b, 0) * 0.05;
+      const base = 0.4 + doneTasks * 0.06 + unlockedBadges * 0.2;
+      const minerGain = (state.idle.upgrades.miner || 0) * 0.4;
+      const botGain = (state.idle.upgrades.bot || 0) * 1.1;
+      const clusterGain = (state.idle.upgrades.cluster || 0) * 2.8;
+      const jokerMul = state.joker && state.joker.expiresAt > Date.now() ? state.joker.rateMul : 1;
+      return Math.max(0, base + minerGain + botGain + clusterGain) * (1 + levelBonus) * jokerMul;
+    }
+
+    function getClickPower(state) {
+      const jokerMul = state.joker && state.joker.expiresAt > Date.now() ? state.joker.clickMul : 1;
+      return state.idle.clickPower * jokerMul;
+    }
+
+    function makeMemoryDeck() {
+      const symbols = ["⚙️", "🧠", "📈", "🧪"];
+      const arr = [...symbols, ...symbols];
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const t = arr[i]; arr[i] = arr[j]; arr[j] = t;
+      }
+      return arr;
+    }
+
+    function getUpgradeCost(upgrade, level) {
+      return Math.floor(upgrade.baseCost * Math.pow(1.45, level));
+    }
+
+    function tickIdle(state, elapsedSec) {
+      const rate = computeIdleRate(state);
+      const gain = rate * elapsedSec;
+      state.idle.coins += gain;
+      state.idle.totalEarned += gain;
+      return gain;
+    }
+
+    function unlockIdleAchievements(state) {
+      idleAchievementDefs.forEach(def => {
+        if (state.idle.achievements[def.id]) return;
+        if (def.check(state)) state.idle.achievements[def.id] = true;
+      });
+    }
+
+    function levelFromXp(xp) {
+      if (xp < 300) return 1;
+      if (xp < 650) return 2;
+      if (xp < 1050) return 3;
+      if (xp < 1600) return 4;
+      return 5;
+    }
+
+    function renderResourceList(target, data) {
+      target.innerHTML = "";
+      data.forEach(([name, link, desc]) => {
+        const div = document.createElement("div");
+        div.className = "item";
+        div.innerHTML = `<b><a href="${link}" target="_blank" rel="noopener noreferrer">${name}</a></b><p>${desc}</p>`;
+        target.appendChild(div);
+      });
+    }
+
+    function renderTextList(target, data) {
+      target.innerHTML = "";
+      data.forEach(([name, text]) => {
+        const div = document.createElement("div");
+        div.className = "item";
+        div.innerHTML = `<b>${name}</b><p>${text}</p>`;
+        target.appendChild(div);
+      });
+    }
+
+    function renderSotaModule(state) {
+      sotaLevelTableEl.innerHTML = "";
+      sotaLevels.forEach(row => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `<td>${row[0]}</td><td>${row[1]}</td><td>${row[2]}</td>`;
+        sotaLevelTableEl.appendChild(tr);
+      });
+      sotaCoreSkills.forEach(text => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `<td colspan="3">• ${text}</td>`;
+        sotaLevelTableEl.appendChild(tr);
+      });
+
+      sotaChecklistEl.innerHTML = "";
+      state.sotaDone.forEach((isDone, idx) => {
+        const row = document.createElement("label");
+        row.className = `sota-task${isDone ? " done" : ""}`;
+        row.innerHTML = `<input type="checkbox" ${isDone ? "checked" : ""} aria-label="SOTA任务${idx + 1}"><span>${idx + 1}. ${sotaChallenge[idx]}</span>`;
+        row.querySelector("input").addEventListener("change", (e) => {
+          const latest = loadState();
+          latest.sotaDone[idx] = e.target.checked;
+          saveState(latest);
+          render();
+        });
+        sotaChecklistEl.appendChild(row);
+      });
+      const done = state.sotaDone.filter(Boolean).length;
+      sotaProgressInfoEl.textContent = `SOTA进度：${done} / ${sotaChallenge.length} 能力模块完成`;
+    }
+
+    function buildEvolutionGuide(notes) {
+      const latest = notes.slice(-5);
+      const bullets = latest.map((n, i) => `${i + 1}. ${n.text}`).join("\n");
+      return [
+        "=== 下一版自我进化教程 ===",
+        "",
+        "[A] 本轮新增经验",
+        bullets || "1. 暂无，先输入你的改进内容。",
+        "",
+        "[B] 固化规则",
+        "- 每次任务前先写4步任务分解，再开AI。",
+        "- 每次至少并行2-3个方案，禁止单线程试错。",
+        "- 每次输出必须带验证块（泄露、稳定性、一致性）。",
+        "- 每次结束写一条可写入配置文件的规则。",
+        "",
+        "[C] 下一次执行",
+        "1) 从今日任务卡中选赛道+难度",
+        "2) 粘贴下面“LLM提问提示词”到模型",
+        "3) 跑完后把结果继续扔回本框，形成闭环"
+      ].join("\n");
+    }
+
+    function buildEvolutionPrompt(notes) {
+      const latest = notes.slice(-8).map((n, i) => `- 经验${i + 1}: ${n.text}`).join("\n");
+      return [
+        "你是我的AI协作教练，请基于以下经验帮我升级下一轮执行方案。",
+        "要求：",
+        "1) 输出MECE任务分解（至少4步）",
+        "2) 生成并行方案A/B/C（差异明确）",
+        "3) 生成自动验证代码清单",
+        "4) 给出风险点与回退策略",
+        "",
+        "我的近期经验：",
+        latest || "- 暂无经验记录",
+        "",
+        "输出格式：",
+        "## 任务分解",
+        "## 并行方案",
+        "## 自动验证",
+        "## 风险与回退"
+      ].join("\n");
+    }
+
+    function renderEvolution(state) {
+      evoOutputEl.value = state.evoGuide || "这里会生成“下一版教程 + 可直接问大模型的提示词”。";
+      evoHistoryEl.innerHTML = "";
+      state.evoNotes.slice(-5).reverse().forEach(item => {
+        const div = document.createElement("div");
+        div.className = "evo-item";
+        div.textContent = `[${item.at}] ${item.text}`;
+        evoHistoryEl.appendChild(div);
+      });
+    }
+
+    function renderIdle(state) {
+      const rate = computeIdleRate(state);
+      idleCoinsEl.textContent = state.idle.coins.toFixed(1);
+      idleRateEl.textContent = rate.toFixed(2);
+      idleClickPowerEl.textContent = getClickPower(state).toFixed(1);
+      idleOfflineInfoEl.textContent = `离线收益待领取：${state.idle.offlinePending.toFixed(1)}`;
+
+      idleShopEl.innerHTML = "";
+      idleUpgrades.forEach(up => {
+        const level = state.idle.upgrades[up.id] || 0;
+        const cost = getUpgradeCost(up, level);
+        const canBuy = state.idle.coins >= cost;
+        const card = document.createElement("div");
+        card.className = "idle-upgrade";
+        card.innerHTML = `<div><b>${up.name} Lv.${level}</b><div>${up.desc}</div><div>价格：${cost.toFixed(0)}</div></div><button class="btn" ${canBuy ? "" : "disabled"}>购买</button>`;
+        card.querySelector("button").addEventListener("click", () => {
+          const latest = loadState();
+          const lv = latest.idle.upgrades[up.id] || 0;
+          const c = getUpgradeCost(up, lv);
+          if (latest.idle.coins < c) return;
+          latest.idle.coins -= c;
+          latest.idle.upgrades[up.id] = lv + 1;
+          if (up.clickGain) latest.idle.clickPower += up.clickGain;
+          unlockIdleAchievements(latest);
+          saveState(latest);
+          render();
+        });
+        idleShopEl.appendChild(card);
+      });
+
+      idleAchievementsEl.innerHTML = "";
+      idleAchievementDefs.forEach(def => {
+        const unlocked = !!state.idle.achievements[def.id];
+        const div = document.createElement("div");
+        div.className = `idle-ach${unlocked ? " unlocked" : ""}`;
+        div.textContent = `${unlocked ? "✅" : "🔒"} ${def.name} - ${def.desc}`;
+        idleAchievementsEl.appendChild(div);
+      });
+    }
+
+    function renderMiniGames(state) {
+      const now = Date.now();
+      const active = state.joker.expiresAt > now;
+      const remain = active ? Math.ceil((state.joker.expiresAt - now) / 1000) : 0;
+      jokerCardEl.innerHTML = `<div class="joker-title">${state.joker.name}${active ? `（剩余${remain}s）` : ""}</div><div class="joker-desc">${state.joker.desc}</div>`;
+
+      memoryMovesEl.textContent = String(state.memory.moves);
+      memoryPairsEl.textContent = String(state.memory.pairs);
+      memoryBoardEl.innerHTML = "";
+      state.memory.deck.forEach((s, idx) => {
+        const isOpen = state.memory.open.includes(idx);
+        const isMatched = state.memory.matched.includes(idx);
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `memory-card${isMatched ? " matched" : ""}`;
+        btn.textContent = (isOpen || isMatched) ? s : "❓";
+        btn.disabled = isMatched;
+        btn.addEventListener("click", () => {
+          const st = loadState();
+          if (st.memory.open.includes(idx) || st.memory.matched.includes(idx) || st.memory.open.length >= 2) return;
+          st.memory.open.push(idx);
+          if (st.memory.open.length === 2) {
+            st.memory.moves += 1;
+            const [a, b] = st.memory.open;
+            if (st.memory.deck[a] === st.memory.deck[b]) {
+              st.memory.matched.push(a, b);
+              st.memory.open = [];
+              st.memory.pairs += 1;
+              st.idle.coins += 12;
+              st.idle.totalEarned += 12;
+              if (st.memory.pairs >= 4) {
+                st.idle.coins += 30;
+                st.idle.totalEarned += 30;
+              }
+            } else {
+              saveState(st);
+              renderMiniGames(st);
+              setTimeout(() => {
+                const st2 = loadState();
+                st2.memory.open = [];
+                saveState(st2);
+                render();
+              }, 500);
+              return;
+            }
+          }
+          saveState(st);
+          render();
+        });
+        memoryBoardEl.appendChild(btn);
+      });
+    }
+
+    function getReelChallenges() {
+      return plan.slice(0, 20).map((p, i) => ({
+        title: `${p[0]} · ${p[1]}`,
+        desc: p[2],
+        ref: p[3],
+        index: i + 1
+      }));
+    }
+
+    function renderChallengeReel() {
+      const items = getReelChallenges();
+      challengeReelEl.innerHTML = "";
+      items.forEach((it) => {
+        const card = document.createElement("section");
+        card.className = "reel-card";
+        card.innerHTML = `<h3>${it.title}</h3><p>${it.desc}</p><p>参考：${it.ref}</p>`;
+        challengeReelEl.appendChild(card);
+      });
+      challengeReelProgressEl.textContent = `题目 1 / ${items.length}`;
+    }
+
+    function bindReelProgress() {
+      const cards = () => Array.from(challengeReelEl.querySelectorAll(".reel-card"));
+      challengeReelEl.addEventListener("scroll", () => {
+        const arr = cards();
+        if (!arr.length) return;
+        const top = challengeReelEl.scrollTop;
+        const h = arr[0].clientHeight || 1;
+        const idx = Math.min(arr.length - 1, Math.max(0, Math.round(top / h)));
+        challengeReelProgressEl.textContent = `题目 ${idx + 1} / ${arr.length}`;
+      });
+      let lock = false;
+      challengeReelEl.addEventListener("wheel", (e) => {
+        e.preventDefault();
+        if (lock) return;
+        const arr = cards();
+        if (!arr.length) return;
+        lock = true;
+        const current = Math.round(challengeReelEl.scrollTop / (arr[0].clientHeight || 1));
+        const next = e.deltaY > 0 ? Math.min(arr.length - 1, current + 1) : Math.max(0, current - 1);
+        challengeReelEl.scrollTo({ top: next * (arr[0].clientHeight || 1), behavior: "smooth" });
+        setTimeout(() => { lock = false; }, 260);
+      }, { passive: false });
+    }
+
+    function renderProgressFlower(state, done, xp) {
+      const ctx = progressFlowerCanvas.getContext("2d");
+      const w = progressFlowerCanvas.width;
+      const h = progressFlowerCanvas.height;
+      ctx.clearRect(0, 0, w, h);
+      const cx = w * 0.5;
+      const cy = h * 0.52;
+      const petals = Math.max(8, done + 6);
+      const baseR = 55 + Math.min(done, 30) * 2;
+      for (let i = 0; i < petals; i++) {
+        const a = (Math.PI * 2 * i) / petals;
+        const pulse = 8 * Math.sin((Date.now() / 400) + i);
+        const r1 = baseR + pulse;
+        const r2 = baseR + 90 + pulse;
+        const x1 = cx + Math.cos(a) * r1;
+        const y1 = cy + Math.sin(a) * r1;
+        const x2 = cx + Math.cos(a) * r2;
+        const y2 = cy + Math.sin(a) * r2;
+        const grad = ctx.createLinearGradient(x1, y1, x2, y2);
+        grad.addColorStop(0, `hsla(${(i * 23 + xp) % 360}, 95%, 72%, 0.9)`);
+        grad.addColorStop(1, `hsla(${(i * 23 + xp + 70) % 360}, 95%, 60%, 0.15)`);
+        ctx.strokeStyle = grad;
+        ctx.lineWidth = 2 + (i % 3);
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+      }
+      ctx.beginPath();
+      const core = ctx.createRadialGradient(cx, cy, 8, cx, cy, 60);
+      core.addColorStop(0, "rgba(255,245,180,0.95)");
+      core.addColorStop(1, "rgba(255,120,220,0.18)");
+      ctx.fillStyle = core;
+      ctx.arc(cx, cy, 62, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    function difficultyProfile(level) {
+      const map = {
+        basic: {
+          label: "基础",
+          constraints: ["时间预算：30-45 分钟", "并行版本：2 个", "验证项至少：2 条"],
+          target: "目标：先跑通、再保证无明显错误"
+        },
+        advanced: {
+          label: "进阶",
+          constraints: ["时间预算：60-90 分钟", "并行版本：3 个", "验证项至少：4 条"],
+          target: "目标：稳定提分并形成可复用模板"
+        },
+        competition: {
+          label: "竞赛",
+          constraints: ["时间预算：90-150 分钟", "并行版本：3-5 个", "验证项至少：6 条 + 回归套件"],
+          target: "目标：在约束下最大化分数/成功率"
+        }
+      };
+      return map[level] || map.advanced;
+    }
+
+    function buildSotaCard(track, level) {
+      const presets = {
+        kaggle: {
+          title: "Kaggle 数据赛道",
+          tasks: [
+            "Task 1 清洗：数值列中位数填充，分类列众数填充，并新增缺失标记",
+            "Task 2 特征工程：频数编码 + 目标编码 + 交互特征",
+            "Task 3 建模：LightGBM / XGBoost / CatBoost，5折分组CV",
+            "Task 4 集成：对三模型做加权搜索并输出对比表"
+          ],
+          promptTemplate: [
+            "角色：你是Kaggle Grandmaster级数据科学家，默认使用Polars。",
+            "输入：说明数据规模、任务目标、时间/内存约束。",
+            "要求：生成完整训练代码 + 每一步耗时 + 验证块。",
+            "禁止：iterrows()、随机泄露式CV、无验证直接输出结果。"
+          ],
+          variants: [
+            "A版：重点做缺失值处理和异常值鲁棒性",
+            "B版：重点做多项式和交互特征",
+            "C版：重点做目标编码和频数编码"
+          ],
+          validate: [
+            "assert train_df['date'].max() < valid_df['date'].min()  # 防时间泄露",
+            "assert set(train_cols) == set(valid_cols)               # 特征一致性",
+            "assert cv_std < 阈值                                     # 分数稳定性",
+            "assert !检测到过拟合                                     # 训练/验证差距可控"
+          ]
+        },
+        llm: {
+          title: "LLM 工程赛道",
+          tasks: [
+            "Task 1 需求拆解：定义输入/输出契约、失败模式和可观测指标",
+            "Task 2 Prompt工程：写系统提示+few-shot+输出JSON schema",
+            "Task 3 工具链：接入检索/函数调用并做异常兜底",
+            "Task 4 评估：构建最少20条测试集并统计通过率"
+          ],
+          promptTemplate: [
+            "角色：你是资深LLM应用工程师，优先稳定性和可维护性。",
+            "输入：场景说明、请求样例、容错与延迟上限。",
+            "要求：输出可运行代码 + 评估脚本 + 失败重试策略。",
+            "禁止：只给伪代码、无结构化输出、无评估。"
+          ],
+          variants: [
+            "A版：强约束JSON输出",
+            "B版：多轮思考+工具调用",
+            "C版：检索增强+缓存优化"
+          ],
+          validate: [
+            "assert schema_pass_rate >= 0.95              # 结构输出合格率",
+            "assert p95_latency < 设定阈值                 # 延迟达标",
+            "assert hallucination_rate <= 设定阈值         # 幻觉率可控",
+            "assert regression_tests_all_pass             # 回归测试通过"
+          ]
+        },
+        ctf: {
+          title: "CTF 攻防赛道",
+          tasks: [
+            "Task 1 题目信息收集：文件、端口、协议、输入边界",
+            "Task 2 利用链分析：枚举攻击面并确定可利用路径",
+            "Task 3 编写脚本：最小可复现利用代码",
+            "Task 4 稳定化：多次重放并记录成功率"
+          ],
+          promptTemplate: [
+            "角色：你是偏二进制与Web的CTF选手，强调可复现。",
+            "输入：题目描述、附件、运行环境、目标flag格式。",
+            "要求：给出分析步骤+PoC脚本+失败排查路径。",
+            "禁止：跳步猜测、仅给结论、无复现命令。"
+          ],
+          variants: [
+            "A版：静态分析优先",
+            "B版：动态调试优先",
+            "C版：协议与输入模糊测试优先"
+          ],
+          validate: [
+            "assert exploit_success_rate >= 0.8           # 利用成功率",
+            "assert steps_reproducible_on_fresh_env       # 新环境可复现",
+            "assert no_manual_patch_required              # 无手工改环境",
+            "assert logs_capture_key_offsets              # 关键偏移有日志"
+          ]
+        },
+        aimo: {
+          title: "AIMO 数学推理赛道",
+          tasks: [
+            "Task 1 题型归类：代数/数论/组合/几何并标注难度",
+            "Task 2 解题策略：文本推理与工具推理(TIR)双路线",
+            "Task 3 候选生成：至少3个候选解并做一致性筛选",
+            "Task 4 选择与验证：答案规范化并进行符号校验"
+          ],
+          promptTemplate: [
+            "角色：你是AIMO竞赛解题代理，偏好严谨可验证结论。",
+            "输入：题目、答案格式限制、可用工具（Python/SymPy）。",
+            "要求：输出CoT/TIR双版本 + 候选选择理由 + 最终答案。",
+            "禁止：只给拍脑袋答案、无中间验证。"
+          ],
+          variants: [
+            "A版：纯文本长链推理",
+            "B版：代码执行辅助推理(TIR)",
+            "C版：候选生成+选择(GenSelect)风格"
+          ],
+          validate: [
+            "assert answer_format_valid                    # 答案格式正确",
+            "assert symbolic_check_pass                    # 符号验证通过",
+            "assert candidate_consistency >= 2             # 候选一致性",
+            "assert final_confidence >= 设定阈值            # 置信可接受"
+          ]
+        }
+      };
+      const preset = presets[track] || presets.kaggle;
+      const profile = difficultyProfile(level);
+      const now = new Date();
+      const date = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+      return [
+        `=== 今日SOTA任务卡 (${date}) ===`,
+        `赛道：${preset.title}`,
+        `难度：${profile.label}`,
+        "",
+        "[0] 本次约束",
+        ...profile.constraints.map((v, i) => `${i + 1}. ${v}`),
+        profile.target,
+        "",
+        "[1] 任务分解",
+        ...preset.tasks.map((v, i) => `${i + 1}. ${v}`),
+        "",
+        "[2] 提示模板",
+        ...preset.promptTemplate.map((v, i) => `${i + 1}. ${v}`),
+        "",
+        "[3] 并行实验A/B/C",
+        ...preset.variants.map((v, i) => `${String.fromCharCode(65 + i)}. ${v}`),
+        "",
+        "[4] 自动验证红绿灯",
+        ...preset.validate.map((v, i) => `${i + 1}. ${v}`),
+        "",
+        "[5] 复盘模板",
+        "- 旧流程耗时：___ 分钟",
+        "- 新流程耗时：___ 分钟",
+        "- 最佳方案：A / B / C",
+        "- 质量差异：___",
+        "- 下一次要固化进配置文件的规则：___"
+      ].join("\n");
+    }
+
+    function checkWin(board, piece) {
+      const dirs = [[1, 0], [0, 1], [1, 1], [1, -1]];
+      for (let y = 0; y < arenaSize; y++) {
+        for (let x = 0; x < arenaSize; x++) {
+          if (board[y * arenaSize + x] !== piece) continue;
+          for (const [dx, dy] of dirs) {
+            let count = 1;
+            let nx = x + dx;
+            let ny = y + dy;
+            while (nx >= 0 && nx < arenaSize && ny >= 0 && ny < arenaSize) {
+              if (board[ny * arenaSize + nx] !== piece) break;
+              count++;
+              if (count >= arenaTarget) return true;
+              nx += dx;
+              ny += dy;
+            }
+          }
+        }
+      }
+      return false;
+    }
+
+    function aiMove(state) {
+      const candidates = state.arena
+        .map((v, i) => ({ v, i }))
+        .filter(cell => cell.v === "")
+        .map(cell => cell.i);
+      if (!candidates.length) return;
+      const idx = candidates[Math.floor(Math.random() * candidates.length)];
+      state.arena[idx] = "enemy";
+    }
+
+    function renderArena(state) {
+      arenaEl.innerHTML = "";
+      state.arena.forEach((cell, idx) => {
+        const div = document.createElement("button");
+        div.type = "button";
+        div.className = "cell";
+        div.textContent = cell === "player" ? "○" : (cell === "enemy" ? "●" : "");
+        if (cell === "player") div.style.color = "#7fd3ff";
+        if (cell === "enemy") div.style.color = "var(--enemy)";
+        div.addEventListener("click", () => {
+          const latest = loadState();
+          if (latest.gameOver) return;
+          if (latest.credits - latest.usedCredits <= 0) {
+            arenaStatusEl.textContent = "状态：无可用步数，先完成任务领取。";
+            return;
+          }
+          if (latest.arena[idx] !== "") return;
+          latest.arena[idx] = "player";
+          latest.usedCredits += 1;
+          if (checkWin(latest.arena, "player")) {
+            latest.gameOver = true;
+            arenaStatusEl.textContent = "状态：你赢了，说明你在掌控节奏。";
+            saveState(latest);
+            render();
+            return;
+          }
+          aiMove(latest);
+          if (checkWin(latest.arena, "enemy")) {
+            latest.gameOver = true;
+            arenaStatusEl.textContent = "状态：系统获胜，继续刷任务拿更多步数。";
+          } else {
+            const left = latest.credits - latest.usedCredits;
+            arenaStatusEl.textContent = `状态：对局中，可用步数 ${left}`;
+          }
+          saveState(latest);
+          render();
+        });
+        arenaEl.appendChild(div);
+      });
+    }
+
+    function renderPlan(state) {
+      planListEl.innerHTML = "";
+      const next = state.done.findIndex(v => !v);
+      const todayIndex = next === -1 ? plan.length - 1 : next;
+      todayCountEl.textContent = `今日：Day ${todayIndex + 1}`;
+
+      plan.forEach(([day, topic, task, ref], i) => {
+        const div = document.createElement("div");
+        div.className = "training-card";
+        if (state.done[i]) div.classList.add("done");
+        if (i === todayIndex && !state.done[i]) div.classList.add("today");
+        const cb = document.createElement("input");
+        cb.type = "checkbox";
+        cb.checked = state.done[i];
+        cb.setAttribute("aria-label", `${day} 完成`);
+        cb.addEventListener("change", () => {
+          const latest = loadState();
+          latest.done[i] = cb.checked;
+          const doneCount = latest.done.filter(Boolean).length;
+          latest.credits = doneCount;
+          saveState(latest);
+          render();
+        });
+        const body = document.createElement("div");
+        body.innerHTML = `<b>${day} <span class="tag">${topic}</span></b><p>${task}</p><p>推荐参考：${ref}</p>`;
+        div.appendChild(cb);
+        div.appendChild(body);
+        planListEl.appendChild(div);
+      });
+    }
+
+    function renderBoss() {
+      bossListEl.innerHTML = "";
+      boss.forEach(text => {
+        const div = document.createElement("div");
+        div.className = "item";
+        div.textContent = text;
+        bossListEl.appendChild(div);
+      });
+    }
+
+    function renderVisuals(state, done) {
+      const percent = Math.round((done / plan.length) * 100);
+      const radius = 46;
+      const circumference = 2 * Math.PI * radius;
+      ringProgressEl.style.strokeDasharray = `${circumference}`;
+      ringProgressEl.style.strokeDashoffset = `${circumference * (1 - percent / 100)}`;
+      ringLabelEl.textContent = `${percent}%`;
+
+      heatmapEl.innerHTML = "";
+      state.done.forEach((isDone, idx) => {
+        const cell = document.createElement("div");
+        cell.className = `heat-cell${isDone ? " done" : ""}`;
+        cell.textContent = idx + 1;
+        heatmapEl.appendChild(cell);
+      });
+
+      const buckets = {
+        "数据": 0,
+        "模型": 0,
+        "工程": 0,
+        "安全": 0
+      };
+      plan.forEach((item, idx) => {
+        if (!state.done[idx]) return;
+        const topic = item[1];
+        if (/数据|特征|漂移|监控/.test(topic)) buckets["数据"] += 1;
+        else if (/分类|回归|评估|误差/.test(topic)) buckets["模型"] += 1;
+        else if (/推理|复现|重构|质量|文档|里程碑|接口|实验/.test(topic)) buckets["工程"] += 1;
+        else buckets["安全"] += 1;
+      });
+
+      skillBarsEl.innerHTML = "";
+      Object.entries(buckets).forEach(([name, count]) => {
+        const row = document.createElement("div");
+        row.className = "bar-row";
+        const width = done === 0 ? 0 : Math.round((count / done) * 100);
+        row.innerHTML = `<span>${name}</span><div class="mini-track"><div class="mini-fill" style="width:${width}%"></div></div><span>${count}</span>`;
+        skillBarsEl.appendChild(row);
+      });
+    }
+
+    function renderBadges(done) {
+      badgeGridEl.innerHTML = "";
+      badges.forEach(badge => {
+        const unlocked = done >= badge.unlock;
+        const div = document.createElement("div");
+        div.className = `badge-card ${badge.rarity}${unlocked ? " unlocked" : " locked"}`;
+        div.innerHTML = `<img src="${badge.file}" alt="${badge.name}徽章"><b>${badge.name}</b><div class="badge-rarity rarity-${badge.rarity}">${badge.rarityLabel}</div><div class="badge-status">${unlocked ? "已解锁" : `解锁条件：完成 ${badge.unlock} 天`}</div>`;
+        badgeGridEl.appendChild(div);
+      });
+    }
+
+    function render() {
+      const state = loadState();
+      const done = state.done.filter(Boolean).length;
+      const xp = done * 45 + Math.max(0, state.credits - state.usedCredits) * 10;
+      const lvl = levelFromXp(xp);
+      const name = levelNames[Math.min(levelNames.length - 1, lvl - 1)];
+
+      doneCountEl.textContent = `任务：${done} / ${plan.length}`;
+      xpCountEl.textContent = `经验：${xp} XP`;
+      levelCountEl.textContent = `等级：Lv.${lvl} ${name}`;
+      progressBarEl.style.width = `${(done / plan.length) * 100}%`;
+
+      renderResourceList(tutorialListEl, tutorials);
+      renderResourceList(ossListEl, ossProjects);
+      renderResourceList(frontierListEl, frontierChallenges);
+      renderTextList(fastTrackListEl, fastTracks);
+      renderSotaModule(state);
+      renderPlan(state);
+      renderBoss();
+      renderVisuals(state, done);
+      renderBadges(done);
+      renderEvolution(state);
+      renderIdle(state);
+      renderMiniGames(state);
+      renderProgressFlower(state, done, xp);
+      renderArena(state);
+
+      flowerDoneKpiEl.textContent = String(done);
+      flowerXpKpiEl.textContent = String(xp);
+      flowerRateKpiEl.textContent = computeIdleRate(state).toFixed(2);
+
+      if (!state.gameOver) {
+        const left = state.credits - state.usedCredits;
+        arenaStatusEl.textContent = `状态：对局中，可用步数 ${left}`;
+      }
+    }
+
+    grantMoveBtn.addEventListener("click", () => {
+      const state = loadState();
+      const done = state.done.filter(Boolean).length;
+      state.credits = done;
+      saveState(state);
+      render();
+    });
+
+    resetArenaBtn.addEventListener("click", () => {
+      const state = loadState();
+      state.arena = emptyBoard();
+      state.usedCredits = 0;
+      state.gameOver = false;
+      saveState(state);
+      render();
+    });
+
+    resetAllBtn.addEventListener("click", () => {
+      const ok = window.confirm("确定重置任务、等级、棋盘全部进度吗？");
+      if (!ok) return;
+      localStorage.removeItem(STORAGE_KEY);
+      render();
+    });
+
+    generateSotaCardBtn.addEventListener("click", () => {
+      sotaCardOutput.value = buildSotaCard(sotaTrackSelect.value, sotaDifficultySelect.value);
+    });
+
+    copySotaCardBtn.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(sotaCardOutput.value);
+        copySotaCardBtn.textContent = "已复制";
+        setTimeout(() => { copySotaCardBtn.textContent = "复制任务卡"; }, 1200);
+      } catch {
+        copySotaCardBtn.textContent = "复制失败";
+        setTimeout(() => { copySotaCardBtn.textContent = "复制任务卡"; }, 1200);
+      }
+    });
+
+    evoIngestBtn.addEventListener("click", () => {
+      const text = (evoInputEl.value || "").trim();
+      if (!text) return;
+      const state = loadState();
+      const now = new Date();
+      const at = `${now.getMonth() + 1}/${now.getDate()} ${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+      state.evoNotes.push({ text, at });
+      state.evoGuide = `${buildEvolutionGuide(state.evoNotes)}\n\n=== LLM提问提示词 ===\n${buildEvolutionPrompt(state.evoNotes)}`;
+      saveState(state);
+      evoInputEl.value = "";
+      render();
+    });
+
+    evoPromptBtn.addEventListener("click", () => {
+      const state = loadState();
+      state.evoGuide = `${buildEvolutionGuide(state.evoNotes)}\n\n=== LLM提问提示词 ===\n${buildEvolutionPrompt(state.evoNotes)}`;
+      saveState(state);
+      render();
+    });
+
+    evoCopyBtn.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(evoOutputEl.value);
+        evoCopyBtn.textContent = "已复制";
+        setTimeout(() => { evoCopyBtn.textContent = "复制进化结果"; }, 1200);
+      } catch {
+        evoCopyBtn.textContent = "复制失败";
+        setTimeout(() => { evoCopyBtn.textContent = "复制进化结果"; }, 1200);
+      }
+    });
+
+    idleClickBtn.addEventListener("click", () => {
+      const state = loadState();
+      const gain = getClickPower(state);
+      state.idle.coins += gain;
+      state.idle.totalEarned += gain;
+      unlockIdleAchievements(state);
+      saveState(state);
+      render();
+    });
+
+    idleClaimOfflineBtn.addEventListener("click", () => {
+      const state = loadState();
+      if (state.idle.offlinePending <= 0) return;
+      state.idle.coins += state.idle.offlinePending;
+      state.idle.totalEarned += state.idle.offlinePending;
+      state.idle.offlinePending = 0;
+      unlockIdleAchievements(state);
+      saveState(state);
+      render();
+    });
+
+    jokerDrawBtn.addEventListener("click", () => {
+      const cards = [
+        { name: "倍率小丑", desc: "挂机产出 x1.6（60秒）", rateMul: 1.6, clickMul: 1, duration: 60 },
+        { name: "点击小丑", desc: "点击收益 x3（45秒）", rateMul: 1, clickMul: 3, duration: 45 },
+        { name: "全能小丑", desc: "挂机x1.3 + 点击x1.8（50秒）", rateMul: 1.3, clickMul: 1.8, duration: 50 }
+      ];
+      const state = loadState();
+      const card = cards[Math.floor(Math.random() * cards.length)];
+      state.joker = {
+        name: card.name,
+        desc: card.desc,
+        rateMul: card.rateMul,
+        clickMul: card.clickMul,
+        expiresAt: Date.now() + card.duration * 1000
+      };
+      saveState(state);
+      render();
+    });
+
+    memoryResetBtn.addEventListener("click", () => {
+      const state = loadState();
+      state.memory = { deck: makeMemoryDeck(), open: [], matched: [], moves: 0, pairs: 0 };
+      saveState(state);
+      render();
+    });
+
+    (function setupCanvas() {
+      if (!ideaCanvas) return;
+      const ctx = ideaCanvas.getContext("2d");
+      let drawing = false;
+      const point = (e) => {
+        const rect = ideaCanvas.getBoundingClientRect();
+        const x = (e.clientX - rect.left) * (ideaCanvas.width / rect.width);
+        const y = (e.clientY - rect.top) * (ideaCanvas.height / rect.height);
+        return { x, y };
+      };
+      const start = (e) => {
+        drawing = true;
+        const p = point(e);
+        ctx.beginPath();
+        ctx.moveTo(p.x, p.y);
+      };
+      const move = (e) => {
+        if (!drawing) return;
+        const p = point(e);
+        ctx.lineWidth = 2;
+        ctx.lineCap = "round";
+        ctx.strokeStyle = "#1b2d5f";
+        ctx.lineTo(p.x, p.y);
+        ctx.stroke();
+      };
+      const end = () => { drawing = false; };
+      ideaCanvas.addEventListener("pointerdown", start);
+      ideaCanvas.addEventListener("pointermove", move);
+      ideaCanvas.addEventListener("pointerup", end);
+      ideaCanvas.addEventListener("pointerleave", end);
+      canvasClearBtn.addEventListener("click", () => {
+        ctx.clearRect(0, 0, ideaCanvas.width, ideaCanvas.height);
+      });
+    })();
+
+    (function initOfflineProgress() {
+      const state = loadState();
+      const now = Date.now();
+      const offlineSec = Math.max(0, (now - state.idle.lastTickAt) / 1000);
+      const capped = Math.min(offlineSec, 8 * 3600);
+      state.idle.offlinePending += computeIdleRate(state) * capped;
+      state.idle.lastTickAt = now;
+      unlockIdleAchievements(state);
+      saveState(state);
+    })();
+
+    setInterval(() => {
+      const state = loadState();
+      const now = Date.now();
+      const elapsed = Math.max(0, (now - state.idle.lastTickAt) / 1000);
+      const capped = Math.min(elapsed, 2);
+      tickIdle(state, capped);
+      state.idle.lastTickAt = now;
+      unlockIdleAchievements(state);
+      saveState(state);
+      renderIdle(state);
+      const done = state.done.filter(Boolean).length;
+      const xp = done * 45 + Math.max(0, state.credits - state.usedCredits) * 10;
+      renderProgressFlower(state, done, xp);
+    }, 1000);
+
+    toggleBackstageBtn.addEventListener("click", () => {
+      backstageEl.classList.toggle("open");
+      toggleBackstageBtn.textContent = backstageEl.classList.contains("open") ? "收起后台展示区" : "展开后台展示区";
+    });
+
+    renderChallengeReel();
+    bindReelProgress();
+    render();
+  </script>
+</body>
+</html>

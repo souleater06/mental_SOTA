@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Audit Module 视图</title>
+  <style>
+    body { margin:0; font-family: "Segoe UI", Arial, sans-serif; background:#0f1220; color:#e8eeff; }
+    .wrap { max-width:1100px; margin:0 auto; padding:18px; }
+    a { color:#9ec0ff; text-decoration:none; }
+    .cards { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-top:10px; }
+    .card { background:#161d34; border:1px solid #32416c; border-radius:10px; padding:10px; }
+    .k { color:#a7b3d4; font-size:12px; }
+    .v { font-size:24px; font-weight:700; margin-top:4px; }
+    .panel { margin-top:10px; background:#161d34; border:1px solid #32416c; border-radius:10px; padding:10px; }
+    table { width:100%; border-collapse:collapse; }
+    th,td { font-size:13px; border-bottom:1px solid #2a3658; padding:8px; text-align:left; }
+    .mono { font-family: Consolas, monospace; font-size:12px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <a href="index.html">← 返回总览</a>
+    <h2 style="margin:8px 0 4px;">CodeFlow 风格审计模块</h2>
+    <div id="status" class="k">加载中...</div>
+    <div style="margin:8px 0;">
+      <input id="fileInput" type="file" accept=".json" />
+    </div>
+    <div class="cards">
+      <div class="card"><div class="k">Health</div><div id="health" class="v">-</div></div>
+      <div class="card"><div class="k">Grade</div><div id="grade" class="v">-</div></div>
+      <div class="card"><div class="k">Cycles</div><div id="cycles" class="v">-</div></div>
+      <div class="card"><div class="k">Security Hits</div><div id="sec" class="v">-</div></div>
+    </div>
+    <div class="panel">
+      <b>Top Blast Radius</b>
+      <table id="blastTable"></table>
+    </div>
+    <div class="panel">
+      <b>Security Findings</b>
+      <table id="secTable"></table>
+    </div>
+  </div>
+  <script src="./data/audit_module_report.js"></script>
+  <script>
+    function setTable(el, headers, rows) {
+      el.innerHTML = `<tr>${headers.map(h=>`<th>${h}</th>`).join("")}</tr>` +
+        rows.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join("")}</tr>`).join("");
+    }
+    function render(d) {
+      document.getElementById("health").textContent = d.health.score;
+      document.getElementById("grade").textContent = d.health.grade;
+      document.getElementById("cycles").textContent = d.health.factors.cycle_count;
+      document.getElementById("sec").textContent = d.health.factors.security_hits;
+      setTable(document.getElementById("blastTable"), ["Path","Blast","Risk","LOC"], (d.top_blast||[]).slice(0,20).map(x=>[
+        `<span class="mono">${x.path}</span>`, x.blast_radius, x.risk_score, x.loc
+      ]));
+      setTable(document.getElementById("secTable"), ["Path","Type","Snippet"], (d.security_findings||[]).slice(0,30).map(x=>[
+        `<span class="mono">${x.path}</span>`, x.type, `<span class="mono">${x.snippet}</span>`
+      ]));
+    }
+    async function boot() {
+      // 1) 优先使用本地 data.js，支持 file:// 双击打开
+      if (window.__AUDIT_MODULE_DATA__) {
+        render(window.__AUDIT_MODULE_DATA__);
+        document.getElementById("status").textContent = "已自动加载 visual/data/audit_module_report.js（离线模式）";
+        return;
+      }
+      // 2) 次选 fetch（http.server 场景）
+      try {
+        const res = await fetch("../projects/reviewviz/audit_module_report.json");
+        const d = await res.json();
+        render(d);
+        document.getElementById("status").textContent = "已通过 fetch 加载 projects/reviewviz/audit_module_report.json";
+      } catch (e) {
+        document.getElementById("status").textContent = "自动加载失败：请上传 audit_module_report.json";
+      }
+    }
+    document.getElementById("fileInput").addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const d = JSON.parse(reader.result);
+        render(d);
+        document.getElementById("status").textContent = "已通过文件上传加载审计报告";
+      };
+      reader.readAsText(file);
+    });
+    boot();
+  </script>
+</body>
+</html>

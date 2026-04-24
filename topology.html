@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>三维拓扑流形审计视图</title>
+  <style>
+    body { margin: 0; font-family: "Segoe UI", Arial, sans-serif; background: #0b1020; color: #e8eeff; }
+    .wrap { max-width: 1280px; margin: 0 auto; padding: 16px; }
+    a { color: #9fc0ff; text-decoration: none; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+    .panel { background: #131a31; border: 1px solid #2d3c67; border-radius: 10px; padding: 10px; }
+    canvas { width: 100%; height: 330px; background: #0f1630; border-radius: 8px; }
+    pre { white-space: pre-wrap; font-size: 12px; background: #0f1630; padding: 10px; border-radius: 8px; }
+    .small { color: #a8b4d5; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div><a href="index.html">← 返回总览</a></div>
+    <h2 style="margin:8px 0 4px;">三维拓扑流形 / 意图审计 / 复杂度解析</h2>
+    <div class="small" id="status">自动加载数据中...</div>
+    <div style="margin:8px 0;">
+      <span class="small">兜底上传：</span>
+      <input id="intentFile" type="file" accept=".json" />
+      <input id="cohesionFile" type="file" accept=".json" />
+    </div>
+    <div class="grid">
+      <div class="panel">
+        <b>三维拓扑流形（投影）</b>
+        <canvas id="manifold3d" width="600" height="330"></canvas>
+      </div>
+      <div class="panel">
+        <b>三维拓扑流形平面展开图</b>
+        <canvas id="manifold2d" width="600" height="330"></canvas>
+      </div>
+      <div class="panel">
+        <b>意图审计流图（模块间流向）</b>
+        <canvas id="intentFlow" width="600" height="330"></canvas>
+      </div>
+      <div class="panel">
+        <b>复杂度解析图（Domain Complexity）</b>
+        <canvas id="complexity" width="600" height="330"></canvas>
+      </div>
+    </div>
+    <div class="panel" style="margin-top:10px;">
+      <b>MVP 内聚原理 JSON</b>
+      <pre id="cohesionJson"></pre>
+    </div>
+  </div>
+
+  <script src="./data/intent-audit.js"></script>
+  <script src="./data/mvp-cohesion.js"></script>
+  <script>
+    let currentIntent = null;
+    let currentCohesion = null;
+
+    function project3D(x, y, z, w, h) {
+      const fov = 280;
+      const scale = fov / (fov + z);
+      return { x: w / 2 + x * scale, y: h / 2 + y * scale };
+    }
+
+    function drawManifold3D(canvas, data) {
+      const ctx = canvas.getContext("2d");
+      const w = canvas.width, h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+      const nodes = data.domains || [];
+      const t = Date.now() / 1400;
+      const r = 110;
+      const R = 150;
+      const pts = nodes.map((n, i) => {
+        const a = (Math.PI * 2 * i) / Math.max(1, nodes.length);
+        const b = a * 1.8 + t;
+        const x = (R + r * Math.cos(b)) * Math.cos(a + t * 0.3);
+        const y = (R + r * Math.cos(b)) * Math.sin(a + t * 0.3);
+        const z = r * Math.sin(b);
+        return { ...n, ...project3D(x, y, z, w, h) };
+      });
+      // edges
+      ctx.strokeStyle = "#4c6db5";
+      for (const f of data.flows || []) {
+        const s = pts.find(p => p.id === f.source);
+        const d = pts.find(p => p.id === f.target);
+        if (!s || !d) continue;
+        ctx.beginPath(); ctx.moveTo(s.x, s.y); ctx.lineTo(d.x, d.y); ctx.stroke();
+      }
+      // nodes
+      for (const p of pts) {
+        ctx.fillStyle = "#5cc8ff";
+        ctx.beginPath(); ctx.arc(p.x, p.y, 8, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#dfe9ff";
+        ctx.font = "12px Segoe UI";
+        ctx.fillText(p.label, p.x + 10, p.y - 8);
+      }
+    }
+
+    function drawManifold2D(canvas, data) {
+      const ctx = canvas.getContext("2d");
+      const w = canvas.width, h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+      const nodes = data.domains || [];
+      const pts = nodes.map((n, i) => {
+        const x = 80 + (i / Math.max(1, nodes.length - 1)) * (w - 160);
+        const y = h / 2 + Math.sin(i * 1.7) * 60;
+        return { ...n, x, y };
+      });
+      ctx.strokeStyle = "#3e5b98";
+      ctx.beginPath();
+      pts.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+      ctx.stroke();
+      pts.forEach(p => {
+        ctx.fillStyle = "#7cf0c8";
+        ctx.beginPath(); ctx.arc(p.x, p.y, 7, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#e6ecff";
+        ctx.fillText(p.label, p.x - 20, p.y - 12);
+      });
+    }
+
+    function drawIntentFlow(canvas, data) {
+      const ctx = canvas.getContext("2d");
+      const w = canvas.width, h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+      const doms = data.domains || [];
+      const map = {};
+      doms.forEach((d, i) => {
+        map[d.id] = { x: 100 + (i % 2) * 360, y: 70 + Math.floor(i / 2) * 130, label: d.label };
+      });
+      (data.flows || []).forEach(f => {
+        const s = map[f.source], t = map[f.target];
+        if (!s || !t) return;
+        ctx.strokeStyle = "#f7c86d";
+        ctx.lineWidth = 1 + (f.weight || 0.5) * 2;
+        ctx.beginPath(); ctx.moveTo(s.x, s.y); ctx.lineTo(t.x, t.y); ctx.stroke();
+        const mx = (s.x + t.x) / 2, my = (s.y + t.y) / 2;
+        ctx.fillStyle = "#ffd98f"; ctx.fillText(f.type, mx + 4, my - 4);
+      });
+      Object.values(map).forEach(p => {
+        ctx.fillStyle = "#73a1ff";
+        ctx.fillRect(p.x - 42, p.y - 15, 84, 30);
+        ctx.fillStyle = "#0b1020";
+        ctx.fillText(p.label, p.x - 34, p.y + 4);
+      });
+    }
+
+    function drawComplexity(canvas, data) {
+      const ctx = canvas.getContext("2d");
+      const w = canvas.width, h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+      const doms = (data.domains || []).slice().sort((a, b) => b.complexity - a.complexity);
+      const barW = 90, gap = 25, baseY = h - 40;
+      doms.forEach((d, i) => {
+        const x = 50 + i * (barW + gap);
+        const bh = Math.max(5, d.complexity * 2.5);
+        ctx.fillStyle = d.complexity > 70 ? "#ef6b6b" : d.complexity > 55 ? "#f0b66a" : "#6fb9ff";
+        ctx.fillRect(x, baseY - bh, barW, bh);
+        ctx.fillStyle = "#dce6ff";
+        ctx.fillText(String(d.complexity), x + 30, baseY - bh - 6);
+        ctx.fillText(d.label, x - 5, baseY + 16);
+      });
+    }
+
+    async function boot() {
+      // 1) 优先离线 data.js 模式（file:// 也可用）
+      if (window.__INTENT_AUDIT_DATA__ && window.__MVP_COHESION_DATA__) {
+        currentIntent = window.__INTENT_AUDIT_DATA__;
+        currentCohesion = window.__MVP_COHESION_DATA__;
+        drawManifold3D(document.getElementById("manifold3d"), currentIntent);
+        drawManifold2D(document.getElementById("manifold2d"), currentIntent);
+        drawIntentFlow(document.getElementById("intentFlow"), currentIntent);
+        drawComplexity(document.getElementById("complexity"), currentIntent);
+        document.getElementById("cohesionJson").textContent = JSON.stringify(currentCohesion, null, 2);
+        document.getElementById("status").textContent = "已自动加载：visual/data/*.js（离线模式）";
+        return;
+      }
+
+      // 2) 次选 fetch（http.server 场景）
+      try {
+        const [intentRes, cohesionRes] = await Promise.all([
+          fetch("./data/intent-audit.json"),
+          fetch("./data/mvp-cohesion.json")
+        ]);
+        currentIntent = await intentRes.json();
+        currentCohesion = await cohesionRes.json();
+        drawManifold3D(document.getElementById("manifold3d"), currentIntent);
+        drawManifold2D(document.getElementById("manifold2d"), currentIntent);
+        drawIntentFlow(document.getElementById("intentFlow"), currentIntent);
+        drawComplexity(document.getElementById("complexity"), currentIntent);
+        document.getElementById("cohesionJson").textContent = JSON.stringify(currentCohesion, null, 2);
+        document.getElementById("status").textContent = "已自动加载：fetch data/*.json";
+      } catch (e) {
+        document.getElementById("status").textContent = "自动加载失败：请上传 intent-audit.json 和 mvp-cohesion.json";
+      }
+    }
+
+    function loadJsonFile(inputEl, cb) {
+      inputEl.addEventListener("change", (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => cb(JSON.parse(reader.result));
+        reader.readAsText(file);
+      });
+    }
+
+    boot();
+    loadJsonFile(document.getElementById("intentFile"), (data) => {
+      currentIntent = data;
+      drawManifold3D(document.getElementById("manifold3d"), currentIntent);
+      drawManifold2D(document.getElementById("manifold2d"), currentIntent);
+      drawIntentFlow(document.getElementById("intentFlow"), currentIntent);
+      drawComplexity(document.getElementById("complexity"), currentIntent);
+      document.getElementById("status").textContent = "已通过文件上传加载 intent-audit.json";
+    });
+    loadJsonFile(document.getElementById("cohesionFile"), (data) => {
+      currentCohesion = data;
+      document.getElementById("cohesionJson").textContent = JSON.stringify(currentCohesion, null, 2);
+      document.getElementById("status").textContent = "已通过文件上传加载 mvp-cohesion.json";
+    });
+
+    setInterval(() => {
+      // 动画刷新只用内存数据，不再 fetch
+      if (currentIntent) drawManifold3D(document.getElementById("manifold3d"), currentIntent);
+    }, 1200);
+  </script>
+</body>
+</html>

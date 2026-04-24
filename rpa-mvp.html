@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>RPA MVP 可视化</title>
+  <style>
+    body { margin: 0; font-family: "Segoe UI", Arial, sans-serif; background: #f6f8fc; color: #1d2433; }
+    .wrap { max-width: 1000px; margin: 0 auto; padding: 24px; }
+    .top a { text-decoration: none; color: #2f62d6; }
+    .box { background: #fff; border: 1px solid #dbe2f2; border-radius: 12px; padding: 16px; margin-top: 14px; }
+    .row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+    .cell { border: 1px solid #dbe2f2; border-radius: 10px; padding: 12px; background: #fbfcff; }
+    code { background: #eef3ff; padding: 2px 6px; border-radius: 6px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top"><a href="index.html">← 返回总览</a></div>
+    <h1>RPA MVP（projects/rpa-mvp）</h1>
+
+    <div class="box">
+      <h3>核心架构</h3>
+      <div class="row">
+        <div class="cell"><b>配置层</b><br><code>config.json</code><br><code>config_loader.py</code></div>
+        <div class="cell"><b>调度层</b><br><code>scheduler.py</code><br>行为熵 + 指令派发</div>
+        <div class="cell"><b>执行层</b><br><code>executor.py</code><br>WDA 调用 + 重试</div>
+      </div>
+    </div>
+
+    <div class="box">
+      <h3>模型与观测</h3>
+      <p><code>models.py</code> 定义命令与结果模型；<code>jsonl_store.py</code> 负责日志落盘；<code>analyze.py</code> 做实验统计。</p>
+    </div>
+
+    <div class="box">
+      <h3>建议入口</h3>
+      <p>运行：<code>python scheduler.py</code></p>
+      <p>分析：<code>python analyze.py</code></p>
+    </div>
+  </div>
+</body>
+</html>

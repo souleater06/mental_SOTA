@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>可审计视图</title>
+  <style>
+    body { margin: 0; font-family: "Segoe UI", Arial, sans-serif; background: #0d111b; color: #ecf2ff; }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 20px; }
+    a { color: #89b4ff; text-decoration: none; }
+    .top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .grid { display: grid; grid-template-columns: repeat(4, minmax(170px, 1fr)); gap: 10px; margin-top: 12px; }
+    .card { background: #141b2d; border: 1px solid #2d3b62; border-radius: 12px; padding: 12px; }
+    .k { color: #98a8d6; font-size: 12px; }
+    .v { font-size: 22px; font-weight: 700; margin-top: 4px; }
+    .panel { margin-top: 12px; background: #141b2d; border: 1px solid #2d3b62; border-radius: 12px; padding: 12px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+    th, td { padding: 8px; border-bottom: 1px solid #283454; text-align: left; font-size: 13px; }
+    .ok { color: #6de39a; }
+    .bad { color: #ff7d7d; }
+    input, button { padding: 8px; border-radius: 8px; border: 1px solid #31416c; background: #111933; color: #eaf0ff; }
+    .mono { font-family: Consolas, Menlo, monospace; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <div><a href="index.html">← 返回总览</a></div>
+      <div>
+        <input id="manifestFile" type="file" accept=".json" />
+        <button id="loadDefault">加载默认审计清单</button>
+        <a href="topology.html" style="margin-left:8px;">拓扑视图</a>
+      </div>
+    </div>
+    <h1 style="margin: 10px 0 4px;">可审计版本视图</h1>
+    <div id="meta" class="k">等待加载审计清单...</div>
+
+    <div class="grid">
+      <div class="card"><div class="k">模块数</div><div class="v" id="mModules">-</div></div>
+      <div class="card"><div class="k">文件数</div><div class="v" id="mFiles">-</div></div>
+      <div class="card"><div class="k">高风险文件</div><div class="v" id="mHigh">-</div></div>
+      <div class="card"><div class="k">事件链完整性</div><div class="v" id="mChain">-</div></div>
+    </div>
+
+    <div class="panel">
+      <b>控制项检查</b>
+      <table id="controlsTable"></table>
+    </div>
+
+    <div class="panel">
+      <b>模块审计摘要</b>
+      <table id="modulesTable"></table>
+    </div>
+
+    <div class="panel">
+      <b>高风险证据（Top 50）</b>
+      <table id="evidenceTable"></table>
+    </div>
+
+    <div class="panel">
+      <b>审计事件链</b>
+      <table id="chainTable"></table>
+    </div>
+  </div>
+
+  <script src="./data/audit-manifest.js"></script>
+  <script>
+    function fmtBytes(x) {
+      if (x < 1024) return x + " B";
+      if (x < 1024 * 1024) return (x / 1024).toFixed(1) + " KB";
+      return (x / (1024 * 1024)).toFixed(2) + " MB";
+    }
+
+    function checkChain(chain) {
+      if (!Array.isArray(chain) || chain.length === 0) return false;
+      let prev = "GENESIS";
+      for (const e of chain) {
+        if (e.prev_hash !== prev) return false;
+        prev = e.hash;
+      }
+      return true;
+    }
+
+    function setTable(el, headers, rows) {
+      const thead = `<tr>${headers.map(h => `<th>${h}</th>`).join("")}</tr>`;
+      const body = rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join("")}</tr>`).join("");
+      el.innerHTML = thead + body;
+    }
+
+    function render(manifest) {
+      const sum = manifest.summary || {};
+      document.getElementById("meta").textContent =
+        `生成时间: ${manifest.generated_at_utc || "-"} | manifest_sha256: ${manifest.manifest_sha256 || "-"}`;
+      document.getElementById("mModules").textContent = sum.total_modules ?? "-";
+      document.getElementById("mFiles").textContent = sum.total_files ?? "-";
+      document.getElementById("mHigh").textContent = sum.high_risk_files ?? "-";
+      const chainOK = checkChain(manifest.event_chain || []);
+      document.getElementById("mChain").innerHTML = chainOK ? '<span class="ok">PASS</span>' : '<span class="bad">FAIL</span>';
+
+      const controlsRows = (manifest.controls || []).map(c => [
+        c.id || "-",
+        c.name || "-",
+        c.status === "pass" ? '<span class="ok">PASS</span>' : '<span class="bad">FAIL</span>'
+      ]);
+      setTable(document.getElementById("controlsTable"), ["ID", "控制项", "状态"], controlsRows);
+
+      const moduleRows = (manifest.modules || []).map(m => [
+        m.name, m.path, m.owner, String(m.file_count), fmtBytes(m.total_size), `<span class="mono">${m.module_digest.slice(0, 16)}...</span>`
+      ]);
+      setTable(document.getElementById("modulesTable"), ["模块", "路径", "Owner", "文件数", "大小", "模块摘要哈希"], moduleRows);
+
+      const evidence = [];
+      for (const m of (manifest.modules || [])) {
+        for (const e of (m.evidences || [])) {
+          if (e.severity === "high") evidence.push([m.name, e.path, fmtBytes(e.size), e.severity, `<span class="mono">${String(e.sha256).slice(0,16)}...</span>`]);
+        }
+      }
+      setTable(document.getElementById("evidenceTable"), ["模块", "文件", "大小", "级别", "SHA256"], evidence.slice(0, 50));
+
+      const chainRows = (manifest.event_chain || []).map(e => [
+        String(e.index), e.module, `<span class="mono">${String(e.prev_hash).slice(0,12)}...</span>`, `<span class="mono">${String(e.hash).slice(0,12)}...</span>`, e.timestamp_utc
+      ]);
+      setTable(document.getElementById("chainTable"), ["序号", "模块", "prev_hash", "hash", "时间"], chainRows);
+    }
+
+    async function loadDefaultManifest() {
+      // 1) 优先离线 data.js（file:// 双击可用）
+      if (window.__AUDIT_MANIFEST__) {
+        render(window.__AUDIT_MANIFEST__);
+        return;
+      }
+      // 2) 次选 fetch（http.server 场景）
+      const res = await fetch("../audit-manifest.json");
+      if (!res.ok) throw new Error("加载默认清单失败");
+      render(await res.json());
+    }
+
+    document.getElementById("loadDefault").addEventListener("click", async () => {
+      try { await loadDefaultManifest(); } catch (e) { alert(e.message); }
+    });
+
+    document.getElementById("manifestFile").addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const data = JSON.parse(reader.result);
+        render(data);
+      };
+      reader.readAsText(file);
+    });
+
+    // 自动加载默认审计清单
+    loadDefaultManifest().then(() => {
+      // no-op
+    }).catch(() => {
+      document.getElementById("meta").textContent = "自动加载失败：请上传 audit-manifest.json";
+    });
+  </script>
+</body>
+</html>
