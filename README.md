@@ -101,3 +101,5 @@ If this helps even a little, find someone like you and say:
 如果它让你好过一点点，就去找到另一个像你的人，告诉 TA：
 
 **我在未来等你。**
+<img width="1365" height="768" alt="image_760651512395124" src="https://github.com/user-attachments/assets/d45f3bea-dde3-4fb2-a135-cb4c158b1fbf" />
+
